@@ -12,6 +12,7 @@ interface MovimientosDiaCardProps {
   categorias: CategoriaDTO[];
   moneda: string;
   modoPrivacidad: boolean;
+  expandido?: boolean;
   onEditarTx: (tx: TransaccionDTO) => void;
   onEliminarTx: (txId: number) => Promise<void>;
 }
@@ -22,6 +23,7 @@ export default function MovimientosDiaCard({
   categorias,
   moneda,
   modoPrivacidad,
+  expandido = false,
   onEditarTx,
   onEliminarTx,
 }: MovimientosDiaCardProps) {
@@ -58,7 +60,7 @@ export default function MovimientosDiaCard({
       </div>
 
       {delDia.length > 0 ? (
-        <div className="day-movements-scroll">
+        <div className={`day-movements-scroll ${expandido ? "is-expanded" : ""}`}>
           {delDia.map((tx) => (
             <div key={tx.id} className="day-movement-row">
               <div

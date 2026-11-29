@@ -22,7 +22,7 @@
 
   .btn:disabled {
     opacity: 0.55;
-    cursor: not-allowed;
+    cursor: default;
   }
 
   .btn-primary {
@@ -447,4 +447,8 @@
     font-weight: 600;
     color: var(--expense-color);
   }
+
+  .day-movements-scroll.is-expanded { max-height: 440px; }
+  .ver-mes-day-divider { background-color: rgba(255, 255, 255, 0.025); border-top: 1px solid var(--border-strong); }
+  .ver-mes-day-tag { font-size: 0.76rem; font-weight: 700; color: var(--text-primary); letter-spacing: 0.02em; }
 }

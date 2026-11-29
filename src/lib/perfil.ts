@@ -3,7 +3,6 @@ import { and, asc, count, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { categorias, perfiles, transacciones } from "@/db/schema";
 import { CATEGORIAS_DEFECTO } from "@/lib/format";
-import { asegurarSubperfilesPerfil } from "@/lib/subperfiles";
 import type { CategoriaDTO, PerfilDTO, TipoMovimiento } from "@/types";
 
 export const PERFIL_COOKIE_NAME = "perfil_id";
@@ -131,7 +130,6 @@ export async function obtenerPerfilActivo(): Promise<{
   const perfilActualRow = encontrado ?? listaPerfiles[0];
 
   await asegurarCategoriasPerfil(perfilActualRow.id);
-  await asegurarSubperfilesPerfil(perfilActualRow.id);
 
   return {
     perfiles: listaPerfiles.map(mapearPerfil),

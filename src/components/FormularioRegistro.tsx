@@ -30,7 +30,7 @@ interface FormularioRegistroProps {
   onGuardarTexto: (clave: string, valor: string) => void;
   onCambiarFechaSeleccionada: (fecha: string) => void;
   onMoverDiaFlecha: (deltaDias: number) => void;
-  onCambiarSubperfil: (id: number) => void;
+  onModoSimpleChange: (activo: boolean) => void;
   onRotarSubperfil: (delta: number) => void;
   onRegistrarExito: (fechaTx: string) => Promise<void>;
   onNotificar: (tipo: "success" | "error", texto: string) => void;
@@ -52,9 +52,9 @@ export default function FormularioRegistro({
   textos,
   editModeTextos,
   onGuardarTexto,
+  onModoSimpleChange,
   onCambiarFechaSeleccionada,
   onMoverDiaFlecha,
-  onCambiarSubperfil,
   onRotarSubperfil,
   onRegistrarExito,
   onNotificar,
@@ -86,9 +86,10 @@ export default function FormularioRegistro({
   const monedaInfo = obtenerMonedaInfo(moneda);
 
   useEffect(() => {
-    const raw = window.localStorage.getItem("cf_modo_simple");
-    setModoSimple(raw !== "0");
-  }, []);
+    const activo = window.localStorage.getItem("cf_modo_simple") !== "0";
+    setModoSimple(activo);
+    onModoSimpleChange(activo);
+  }, [onModoSimpleChange]);
 
   const restaurarFoco = () => {
     requestAnimationFrame(() => {
@@ -135,6 +136,7 @@ export default function FormularioRegistro({
   const toggleModoSimple = () => {
     const siguiente = !modoSimple;
     setModoSimple(siguiente);
+    onModoSimpleChange(siguiente);
     if (siguiente) ultimoCampoActivoRef.current = "monto";
     window.localStorage.setItem("cf_modo_simple", siguiente ? "1" : "0");
     requestAnimationFrame(() => inputMontoRef.current?.focus());
@@ -276,29 +278,7 @@ export default function FormularioRegistro({
       </div>
 
       <form onSubmit={handleSubmit} className="form-stack">
-        {subperfiles.length > 0 && (
-          <div className="subperfil-strip" title="Usa ↑ / ↓ con texto en Monto o clic para cambiar">
-            {subperfiles.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  onCambiarSubperfil(s.id);
-                  restaurarFoco();
-                }}
-                className={`subperfil-chip ${
-                  subActivo?.id === s.id ? "is-active" : ""
-                }`}
-              >
-                <span>{s.icono}</span>
-                <span>{s.nombre}</span>
-                <code>[{s.atajo}]</code>
-              </button>
-            ))}
-          </div>
-        )}
-
+        
         {usaBarraPreview && (
           <div className={claseBarra}>
             <div className="reg-preview-left">

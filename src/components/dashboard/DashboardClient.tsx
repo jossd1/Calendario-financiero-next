@@ -42,9 +42,17 @@ export default function DashboardClient({
   const [modalAjustesAbierto, setModalAjustesAbierto] = useState(false);
   const [modalBuscadorAbierto, setModalBuscadorAbierto] = useState(false);
   const [txEditando, setTxEditando] = useState<TransaccionDTO | null>(null);
+  const [modoCombo, setModoCombo] = useState<"perfiles" | "subperfiles">(
+    initialEstado.subperfiles.length > 0 ? "subperfiles" : "perfiles"
+  );
+  const [modoSimpleForm, setModoSimpleForm] = useState(true);
 
   const { estado } = ds;
   const moneda = estado.perfil_actual.moneda;
+
+  useEffect(() => {
+    if (estado.subperfiles.length === 0) setModoCombo("perfiles");
+  }, [estado.subperfiles.length]);
 
   const actions = useDashboardActions({
     estado,
@@ -116,9 +124,26 @@ export default function DashboardClient({
           router.refresh();
         }}
         onCambiarPerfil={(id) => void actions.handleCambiarPerfil(id)}
-        onRotarPerfil={(delta) => void actions.handleRotarPerfil(delta)}
+        subperfiles={estado.subperfiles}
+        subperfilActivoId={estado.subperfil_activo_id}
+        modoCombo={modoCombo}
+        modalPerfilesAbierto={modalPerfilesAbierto}
+        onCambiarSubperfil={(subId) => void actions.handleCambiarSubperfil(subId)}
+        onClicIconoCombo={() => {
+          if (modalPerfilesAbierto && estado.subperfiles.length > 0) {
+            setModalPerfilesAbierto(false);
+            setModoCombo((m) => (m === "subperfiles" ? "perfiles" : "subperfiles"));
+            return;
+          }
+          setModalPerfilesAbierto((v) => !v);
+        }}
+        onDobleClicIconoCombo={() => {
+          if (estado.subperfiles.length > 0) {
+            setModalPerfilesAbierto(false);
+            setModoCombo((m) => (m === "subperfiles" ? "perfiles" : "subperfiles"));
+          }
+        }}
         onAbrirCategorias={() => setModalCategoriasAbierto(true)}
-        onAbrirPerfiles={() => setModalPerfilesAbierto(true)}
         onAbrirPapelera={() => setModalPapeleraAbierto(true)}
         onAbrirProgramados={() => setModalProgramadosAbierto(true)}
         onAbrirAjustes={() => setModalAjustesAbierto(true)}
@@ -134,10 +159,7 @@ export default function DashboardClient({
           fechaAnterior={estado.fecha_anterior}
           fechaSiguiente={estado.fecha_siguiente}
           vistaSemanalActiva={estado.ajustes.vistaSemanal}
-          subperfiles={estado.subperfiles}
-          subperfilActivoId={estado.subperfil_activo_id}
           onCambiarVista={(v) => void ds.refrescarEstado({ vista: v })}
-          onCambiarSubperfil={(subId) => void actions.handleCambiarSubperfil(subId)}
           onNavegarPeriodo={(fecha) => {
             if (estado.vista === "dia") ds.setDiaSeleccionado(fecha);
             void ds.refrescarEstado({ fecha });
@@ -227,8 +249,15 @@ export default function DashboardClient({
                 onGuardarTexto={ed.handleGuardarTexto}
                 onCambiarFechaSeleccionada={ds.setDiaSeleccionado}
                 onMoverDiaFlecha={ds.handleMoverDiaFlecha}
-                onCambiarSubperfil={ds.setSubperfilRegistroId}
-                onRotarSubperfil={ds.rotarSubperfilRegistro}
+                onRotarSubperfil={(delta) => {
+                  if (estado.subperfiles.length === 0) return;
+                  const idx = estado.subperfiles.findIndex((s) => s.id === ds.subperfilRegistroId);
+                  const next = estado.subperfiles[(Math.max(0, idx) + delta + estado.subperfiles.length) % estado.subperfiles.length];
+                  ds.setSubperfilRegistroId(next.id);
+                  setModoCombo("subperfiles");
+                  void actions.handleCambiarSubperfil(next.id);
+                }}
+                onModoSimpleChange={setModoSimpleForm}
                 onRegistrarExito={async (fechaTx) => {
                   ds.setDiaSeleccionado(fechaTx);
                   const nuevoEstado = await ds.refrescarEstado({
@@ -247,6 +276,7 @@ export default function DashboardClient({
                   movimientosPeriodo={estado.movimientos_periodo}
                   categorias={estado.categorias}
                   moneda={moneda}
+                  expandido={modoSimpleForm}
                   modoPrivacidad={estado.ajustes.modoPrivacidad}
                   onEditarTx={(tx) => setTxEditando(tx)}
                   onEliminarTx={actions.handleEliminarTx}

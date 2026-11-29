@@ -4,11 +4,15 @@ import AppIcon from "@/components/AppIcon";
 import CustomSelect from "@/components/CustomSelect";
 import EditableText from "@/components/EditableText";
 import { obtenerMonedaInfo } from "@/lib/monedas";
-import type { PerfilDTO, TextosUI } from "@/types";
+import type { PerfilDTO, SubperfilDTO, TextosUI } from "@/types";
 
 interface TopbarProps {
   perfiles: PerfilDTO[];
   perfilActual: PerfilDTO;
+  subperfiles: SubperfilDTO[];
+  subperfilActivoId: number | null;
+  modoCombo: "perfiles" | "subperfiles";
+  modalPerfilesAbierto: boolean;
   cantidadPapelera: number;
   cantidadPendientes: number;
   programadosActivos: boolean;
@@ -23,9 +27,10 @@ interface TopbarProps {
   onTogglePaletaSobria: () => void;
   onBloquearPin: () => void;
   onCambiarPerfil: (perfilId: number) => void;
-  onRotarPerfil: (delta: number) => void;
+  onCambiarSubperfil: (subperfilId: number | null) => void;
+  onClicIconoCombo: () => void;
+  onDobleClicIconoCombo: () => void;
   onAbrirCategorias: () => void;
-  onAbrirPerfiles: () => void;
   onAbrirPapelera: () => void;
   onAbrirProgramados: () => void;
   onAbrirAjustes: () => void;
@@ -35,6 +40,10 @@ interface TopbarProps {
 export default function Topbar({
   perfiles,
   perfilActual,
+  subperfiles,
+  subperfilActivoId,
+  modoCombo,
+  modalPerfilesAbierto,
   cantidadPapelera,
   cantidadPendientes,
   programadosActivos,
@@ -49,23 +58,28 @@ export default function Topbar({
   onTogglePaletaSobria,
   onBloquearPin,
   onCambiarPerfil,
-  onRotarPerfil,
+  onCambiarSubperfil,
+  onClicIconoCombo,
+  onDobleClicIconoCombo,
   onAbrirCategorias,
-  onAbrirPerfiles,
   onAbrirPapelera,
   onAbrirProgramados,
   onAbrirAjustes,
   onResetInicio,
 }: TopbarProps) {
   const monedaInfo = obtenerMonedaInfo(perfilActual.moneda);
+  const mostrarSub = modoCombo === "subperfiles" && subperfiles.length > 0;
+
   const opcionesPerfiles = perfiles.map((p) => {
     const m = obtenerMonedaInfo(p.moneda);
-    return {
-      value: String(p.id),
-      label: p.nombre,
-      hint: `${m.codigo} ${m.simbolo}`,
-    };
+    return { value: String(p.id), label: p.nombre, hint: `${m.codigo} ${m.simbolo}` };
   });
+
+  const opcionesSub = subperfiles.map((s) => ({
+    value: String(s.id),
+    label: `${s.icono} ${s.nombre}`,
+    hint: `[${s.atajo}]`,
+  }));
 
   return (
     <header className="topbar">
@@ -73,77 +87,55 @@ export default function Topbar({
         <div className="topbar-left">
           <button
             type="button"
-            onClick={() => {
-              if (!editModeTextos) onResetInicio();
-            }}
+            onClick={() => { if (!editModeTextos) onResetInicio(); }}
             className="brand-title"
             style={{ background: "transparent", border: "none", cursor: "pointer" }}
           >
-            <EditableText
-              clave="brandTitle"
-              textos={textos}
-              editMode={editModeTextos}
-              onGuardarTexto={onGuardarTexto}
-            />{" "}
-            <span
-              className="tabular-nums"
-              style={{ color: "var(--text-secondary)", fontWeight: 600 }}
-              title={`Moneda activa: ${monedaInfo.nombre}`}
-            >
+            <EditableText clave="brandTitle" textos={textos} editMode={editModeTextos} onGuardarTexto={onGuardarTexto} />{" "}
+            <span className="tabular-nums" style={{ color: "var(--text-secondary)", fontWeight: 600 }}>
               ({monedaInfo.simbolo})
             </span>
           </button>
 
-          <div className="profile-combo">
+          <div className={`profile-combo ${modalPerfilesAbierto ? "is-above-backdrop" : ""}`}>
             <button
               type="button"
-              onClick={onAbrirPerfiles}
+              onClick={onClicIconoCombo}
+              onDoubleClick={onDobleClicIconoCombo}
               className="profile-gear-btn"
-              title="Administrar perfiles y subperfiles"
+              title="1 clic: abrir modal · 2º clic: alternar Perfiles / Subperfiles"
               aria-label="Administrar perfiles y subperfiles"
             >
-              <AppIcon name="perfilEngranaje" size={17} />
+              <AppIcon name={mostrarSub ? "subperfil" : "perfilEngranaje"} size={17} />
             </button>
             <CustomSelect
-              ariaLabel="Seleccionar perfil activo"
+              ariaLabel={mostrarSub ? "Seleccionar subperfil" : "Seleccionar perfil"}
               className="compact"
               triggerClassName="profile-trigger"
-              value={String(perfilActual.id)}
-              options={opcionesPerfiles}
-              onChange={(val) => onCambiarPerfil(Number(val))}
+              placeholder={mostrarSub && subperfilActivoId === null ? "Todos" : "Seleccionar"}
+              value={mostrarSub ? (subperfilActivoId ? String(subperfilActivoId) : "") : String(perfilActual.id)}
+              options={mostrarSub ? opcionesSub : opcionesPerfiles}
+              onChange={(val) => (mostrarSub ? onCambiarSubperfil(Number(val)) : onCambiarPerfil(Number(val)))}
             />
-            {perfiles.length > 1 && (
-              <div className="profile-quick-arrows">
-                <button
-                  type="button"
-                  onClick={() => onRotarPerfil(-1)}
-                  title="Perfil anterior"
-                  aria-label="Perfil anterior"
-                >
-                  ‹
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onRotarPerfil(1)}
-                  title="Siguiente perfil"
-                  aria-label="Siguiente perfil"
-                >
-                  ›
-                </button>
-              </div>
-            )}
           </div>
+
+          {subperfiles.length > 0 && (
+            <button
+              type="button"
+              onClick={() => onCambiarSubperfil(subperfilActivoId === null ? subperfiles[0].id : null)}
+              className={`btn btn-sm topbar-todos-btn ${subperfilActivoId === null ? "is-active" : ""}`}
+              title="Ver todos los subperfiles juntos"
+            >
+              Todos
+            </button>
+          )}
 
           {mostrarBotonPaletaTopbar && (
             <button
               type="button"
               onClick={onTogglePaletaSobria}
               className={`topbar-palette-btn ${paletaSobria ? "is-active" : ""}`}
-              title={
-                paletaSobria
-                  ? "Paleta sobria activa (clic para restaurar colores)"
-                  : "Activar paleta sobria oscura"
-              }
+              title="Alternar paleta sobria oscura"
               aria-label="Alternar paleta sobria oscura"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
@@ -155,73 +147,34 @@ export default function Topbar({
         </div>
 
         <div className="topbar-actions">
-          <button
-            type="button"
-            className="btn btn-secondary btn-topbar-tool"
-            onClick={onAbrirCategorias}
-          >
+          <button type="button" className="btn btn-secondary btn-topbar-tool" onClick={onAbrirCategorias}>
             <AppIcon name="categorias" size={16} />
             <span>Categorías</span>
           </button>
 
-          <button
-            type="button"
-            className="btn btn-danger btn-topbar-tool"
-            onClick={onAbrirPapelera}
-          >
+          <button type="button" className="btn btn-danger btn-topbar-tool" onClick={onAbrirPapelera}>
             <AppIcon name="papelera" size={16} />
-            <span>
-              Papelera{cantidadPapelera > 0 ? ` (${cantidadPapelera})` : ""}
-            </span>
+            <span>Papelera{cantidadPapelera > 0 ? ` (${cantidadPapelera})` : ""}</span>
           </button>
 
           {programadosActivos && (
-            <button
-              type="button"
-              className="btn btn-secondary btn-topbar-tool btn-topbar-icon topbar-badge-btn"
-              onClick={onAbrirProgramados}
-              title="Pagos Pendientes y Programados"
-              aria-label="Pagos Pendientes y Programados"
-            >
+            <button type="button" className="btn btn-secondary btn-topbar-tool btn-topbar-icon topbar-badge-btn" onClick={onAbrirProgramados} title="Pagos Pendientes y Programados">
               <span style={{ fontSize: "1.02rem", lineHeight: 1 }}>⏳</span>
-              {cantidadPendientes > 0 && (
-                <span className="topbar-notif-badge">
-                  {cantidadPendientes > 99 ? "99+" : cantidadPendientes}
-                </span>
-              )}
+              {cantidadPendientes > 0 && <span className="topbar-notif-badge">{cantidadPendientes > 99 ? "99+" : cantidadPendientes}</span>}
             </button>
           )}
 
-          <button
-            type="button"
-            className="btn btn-secondary btn-topbar-tool btn-topbar-icon"
-            onClick={onTogglePrivacidad}
-            title={modoPrivacidad ? "Mostrar montos en pantalla" : "Ocultar montos"}
-            aria-label="Alternar privacidad de montos"
-          >
-            <span style={{ fontSize: "1.02rem", lineHeight: 1 }}>
-              {modoPrivacidad ? "🙈" : "👁️"}
-            </span>
+          <button type="button" className="btn btn-secondary btn-topbar-tool btn-topbar-icon" onClick={onTogglePrivacidad} title={modoPrivacidad ? "Mostrar montos" : "Ocultar montos"}>
+            <span style={{ fontSize: "1.02rem", lineHeight: 1 }}>{modoPrivacidad ? "🙈" : "👁️"}</span>
           </button>
 
           {authPinActivo && (
-            <button
-              type="button"
-              className="btn btn-secondary btn-topbar-tool btn-topbar-icon"
-              onClick={onBloquearPin}
-              title="Bloquear aplicación con PIN"
-              aria-label="Bloquear aplicación con PIN"
-            >
+            <button type="button" className="btn btn-secondary btn-topbar-tool btn-topbar-icon" onClick={onBloquearPin} title="Bloquear con PIN">
               <span style={{ fontSize: "1rem", lineHeight: 1 }}>🔒</span>
             </button>
           )}
 
-          <button
-            type="button"
-            className="btn btn-topbar-settings"
-            onClick={onAbrirAjustes}
-            title="Ajustes y Personalización"
-          >
+          <button type="button" className="btn btn-topbar-settings" onClick={onAbrirAjustes} title="Ajustes y Personalización">
             <AppIcon name="ajustes" size={16} />
             <span>Ajustes</span>
           </button>

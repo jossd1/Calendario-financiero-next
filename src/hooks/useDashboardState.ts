@@ -67,7 +67,7 @@ export function useDashboardState(initialEstado: DashboardEstadoDTO) {
   const notificar = useCallback(
     (tipo: "success" | "error", texto: string) => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      setFlashes((prev) => [{ id, tipo, texto }, ...prev].slice(0, 2));
+      setFlashes([{ id, tipo, texto }]);
       setTimeout(() => {
         setFlashes((prev) => prev.filter((item) => item.id !== id));
       }, 4500);
@@ -81,7 +81,7 @@ export function useDashboardState(initialEstado: DashboardEstadoDTO) {
 
   const lanzarToastSutil = useCallback((texto: string) => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    setBottomToasts((prev) => [...prev, { id, texto }]);
+    setBottomToasts([{ id, texto }]);
     setTimeout(() => {
       setBottomToasts((prev) => prev.filter((t) => t.id !== id));
     }, 3600);

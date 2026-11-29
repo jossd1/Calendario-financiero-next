@@ -229,33 +229,22 @@ export default function TablaTransacciones({
 
                   return (
                     <Fragment key={fechaIso}>
-                      <tr
-                        style={{
-                          backgroundColor: "rgba(168, 85, 247, 0.05)",
-                          borderTop: "1px solid rgba(168, 85, 247, 0.22)",
-                          borderBottom: "1px solid rgba(168, 85, 247, 0.12)",
-                        }}
-                      >
-                        <td
-                          colSpan={6}
-                          style={{
-                            padding: "7px 14px",
-                            fontSize: "0.78rem",
-                            fontWeight: 700,
-                            color: "#e9d5ff",
-                          }}
-                        >
+                      <tr className="ver-mes-day-divider">
+                        <td colSpan={6} style={{ padding: "8px 14px" }}>
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                            <span>
-                              📅 {diaNombre} {parts.day} de {nombreMesActivo} ({itemsDelDia.length} mov.)
+                            <span className="ver-mes-day-tag">
+                              {parts.day} {nombreMesActivo.slice(0, 3)} · {diaNombre}
+                              <span style={{ color: "var(--text-muted)", fontWeight: 500, marginLeft: "6px" }}>
+                                ({itemsDelDia.length})
+                              </span>
                             </span>
                             <span
                               className={`tabular-nums ${netoDia >= 0 ? "amt-in" : "amt-out"} ${
                                 modoPrivacidad ? "privacy-dots" : ""
                               }`}
-                              style={{ fontSize: "0.78rem", fontWeight: 700 }}
+                              style={{ fontSize: "0.76rem", fontWeight: 600 }}
                             >
-                              Neto día: {mostrarMontoMoneda(formatoMoneda(netoDia, moneda), modoPrivacidad, moneda)}
+                              {mostrarMontoMoneda(formatoMoneda(netoDia, moneda), modoPrivacidad, moneda)}
                             </span>
                           </div>
                         </td>

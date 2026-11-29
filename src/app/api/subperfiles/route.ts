@@ -13,9 +13,7 @@ export async function POST(request: NextRequest) {
       const subId = body.subperfil_id === null ? null : Number(body.subperfil_id);
       const response = NextResponse.json({ ok: true });
       if (subId === null || !Number.isInteger(subId) || subId <= 0) {
-        response.cookies.delete(SUBPERFIL_COOKIE_NAME);
-      } else {
-        response.cookies.set(SUBPERFIL_COOKIE_NAME, String(subId), {
+        response.cookies.set(SUBPERFIL_COOKIE_NAME, "todos", {
           httpOnly: true,
           sameSite: "lax",
           path: "/",

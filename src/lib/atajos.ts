@@ -30,12 +30,14 @@ export function analizarEntradaMonto(
         ) ?? null
       : null;
 
-  // Caso 1: Subperfil + espacio + monto + categoría (ej. "d 15al" o "1 15al")
-  const mPrefijoEsp = texto.match(/^([a-zA-Z0-9]+)\s+(\d+(?:[.,]\d{1,2})?)\s*(.*)$/);
-  if (mPrefijoEsp) {
-    const subTok = mPrefijoEsp[1].toLowerCase();
-    const monto = mPrefijoEsp[2].replace(",", ".");
-    const sufijo = (mPrefijoEsp[3] ?? "").trim().toLowerCase();
+  // Opción A: [monto][cat][espacio][atajo subperfil (letra o número)]
+  const mEspacioFin = texto.match(
+    /^(\d+(?:[.,]\d{1,2})?)\s*([a-zA-Z]*)\s+([a-zA-Z0-9]+)$/
+  );
+  if (mEspacioFin) {
+    const monto = mEspacioFin[1].replace(",", ".");
+    const sufijo = (mEspacioFin[2] ?? "").trim().toLowerCase();
+    const subTok = mEspacioFin[3].toLowerCase();
     const sub = buscarSub(subTok);
     return {
       monto,
@@ -46,41 +48,23 @@ export function analizarEntradaMonto(
     };
   }
 
-  // Caso 2: Monto + categoría + espacio + subperfil (ej. "15al d", "15 d", "15al 1")
-  const mSufijoEsp = texto.match(/^(\d+(?:[.,]\d{1,2})?)\s*([a-zA-Z]*)\s+([a-zA-Z0-9]+)$/);
-  if (mSufijoEsp) {
-    const monto = mSufijoEsp[1].replace(",", ".");
-    const sufijo = (mSufijoEsp[2] ?? "").trim().toLowerCase();
-    const subTok = mSufijoEsp[3].toLowerCase();
-    const sub = buscarSub(subTok);
-    return {
-      monto,
-      sufijo,
-      cat: buscarCat(sufijo),
-      subperfil: sub,
-      subperfilInvalido: sub ? null : subTok,
-    };
-  }
-
-  // Caso 3: Prefijo pegado sin espacio (ej. "d15al") si coincide con subperfil
-  const mPrefijoPegado = texto.match(/^([a-zA-Z]+)(\d+(?:[.,]\d{1,2})?)\s*(.*)$/);
-  if (mPrefijoPegado) {
-    const pref = mPrefijoPegado[1].toLowerCase();
+  // Opción B: [solo letra prefijo subperfil][monto][cat]
+  const mPrefijoLetra = texto.match(/^([a-zA-Z]+)(\d+(?:[.,]\d{1,2})?)\s*(.*)$/);
+  if (mPrefijoLetra) {
+    const pref = mPrefijoLetra[1].toLowerCase();
+    const monto = mPrefijoLetra[2].replace(",", ".");
+    const sufijo = (mPrefijoLetra[3] ?? "").trim().toLowerCase();
     const sub = buscarSub(pref);
-    if (sub) {
-      const monto = mPrefijoPegado[2].replace(",", ".");
-      const sufijo = (mPrefijoPegado[3] ?? "").trim().toLowerCase();
-      return {
-        monto,
-        sufijo,
-        cat: buscarCat(sufijo),
-        subperfil: sub,
-        subperfilInvalido: null,
-      };
-    }
+    return {
+      monto,
+      sufijo,
+      cat: buscarCat(sufijo),
+      subperfil: sub,
+      subperfilInvalido: sub ? null : pref,
+    };
   }
 
-  // Caso 4: Clásico monto + atajo de categoría (ej. "15al" o "15")
+  // Clásico: [monto][atajo categoría]
   const match = texto.match(/^(\d+(?:[.,]\d{1,2})?)\s*(.*)$/);
   if (!match) {
     return {

@@ -4,7 +4,6 @@ import { db } from "@/db";
 import { perfiles } from "@/db/schema";
 import { obtenerMonedaInfo } from "@/lib/monedas";
 import { asegurarCategoriasPerfil, PERFIL_COOKIE_NAME } from "@/lib/perfil";
-import { asegurarSubperfilesPerfil } from "@/lib/subperfiles";
 
 export async function POST(request: NextRequest) {
   try {
@@ -44,7 +43,6 @@ export async function POST(request: NextRequest) {
       .returning();
 
     await asegurarCategoriasPerfil(perfil.id);
-    await asegurarSubperfilesPerfil(perfil.id);
 
     const response = NextResponse.json({
       ok: true,
