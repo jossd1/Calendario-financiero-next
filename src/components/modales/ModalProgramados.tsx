@@ -99,7 +99,7 @@ export default function ModalProgramados({
         <div className="modal-content-box">
           <div className="panel-header">
             <div>
-              <h3 className="panel-title">⏳ Pagos Pendientes y Programados</h3>
+              <h3 className="panel-title">⏳ Pagos pendientes</h3>
               <span style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
                 {sumarEnKpi
                   ? "Sumados actualmente en tus KPIs"

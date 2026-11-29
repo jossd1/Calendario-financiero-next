@@ -23,8 +23,9 @@ interface DashboardModalesProps {
   modalBuscadorAbierto: boolean;
   txEditando: TransaccionDTO | null;
   editModeTextos: boolean;
+  modoComboModal: "perfiles" | "subperfiles";
   onCerrarCategorias: () => void;
-  onCerrarPerfiles: () => void;
+  onCerrarPerfiles: (modoFinal: "perfiles" | "subperfiles") => void;
   onCerrarPapelera: () => void;
   onCerrarProgramados: () => void;
   onCerrarAjustes: () => void;
@@ -50,6 +51,7 @@ export default function DashboardModales({
   modalBuscadorAbierto,
   txEditando,
   editModeTextos,
+  modoComboModal,
   onCerrarCategorias,
   onCerrarPerfiles,
   onCerrarPapelera,
@@ -104,6 +106,7 @@ export default function DashboardModales({
 
       <ModalPerfiles
         abierto={modalPerfilesAbierto}
+        modoInicial={modoComboModal}
         perfiles={estado.perfiles}
         perfilActual={estado.perfil_actual}
         subperfiles={estado.subperfiles}

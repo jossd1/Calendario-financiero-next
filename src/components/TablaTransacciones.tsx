@@ -20,6 +20,8 @@ interface TablaTransaccionesProps {
   todasCategorias: CategoriaDTO[];
   filtroMes: string;
   filtroAnio: string;
+  mesPeriodoActivo?: string;
+  anioPeriodoActivo?: string;
   sinLimiteHistorial: boolean;
   modoPrivacidad: boolean;
   textos: TextosUI;
@@ -42,6 +44,8 @@ export default function TablaTransacciones({
   modoPrivacidad,
   textos,
   editModeTextos,
+  mesPeriodoActivo,
+  anioPeriodoActivo,
   onGuardarTexto,
   onCambiarFiltros,
   onEditarTx,
@@ -111,53 +115,49 @@ export default function TablaTransacciones({
     await onEliminarTx(txId);
   };
 
+  const mesSaltoVerMes = mesPeriodoActivo || String(new Date().getMonth() + 1).padStart(2, "0");
+  const anioSaltoVerMes = anioPeriodoActivo || hoyAnio;
+
   return (
     <section className="panel" id="movimientos">
-      <div className="panel-header" style={{ gap: "10px", flexWrap: "wrap" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+      <div className="panel-header" style={{ gap: "12px", flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
           <h3 className="panel-title">
-            <EditableText
-              clave="tituloHistorial"
-              textos={textos}
-              editMode={editModeTextos}
-              onGuardarTexto={onGuardarTexto}
-            />
+            {esModoVerMes ? (
+              <span>Ver Mes · {nombreMesActivo} {filtroAnio}</span>
+            ) : (
+              <EditableText
+                clave="tituloHistorial"
+                textos={textos}
+                editMode={editModeTextos}
+                onGuardarTexto={onGuardarTexto}
+              />
+            )}
           </h3>
 
-          {esModoVerMes ? (
-            <div
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "8px",
-                padding: "3px 10px",
-                borderRadius: "8px",
-                background: "rgba(168, 85, 247, 0.14)",
-                border: "1px solid rgba(168, 85, 247, 0.35)",
-                color: "#d8b4fe",
-                fontSize: "0.78rem",
-                fontWeight: 600,
-              }}
+          <div className="mode-pill-group" role="tablist" aria-label="Modo de historial">
+            <button
+              type="button"
+              onClick={() => void onCambiarFiltros({ mes: "todos", anio: filtroAnio })}
+              className={`mode-pill-btn ${!esModoVerMes ? "active-fecha" : ""}`}
             >
-              <span>👁️ Ver Mes: {nombreMesActivo} {filtroAnio}</span>
-              <button
-                type="button"
-                onClick={() => void onCambiarFiltros({ mes: "todos", anio: filtroAnio })}
-                style={{
-                  background: "transparent",
-                  border: "none",
-                  color: "#d8b4fe",
-                  cursor: "pointer",
-                  fontSize: "0.82rem",
-                  lineHeight: 1,
-                  padding: "0 2px",
-                }}
-                title="Volver a periodo activo"
-              >
-                ✕
-              </button>
-            </div>
-          ) : (
+              Historial
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                void onCambiarFiltros({
+                  mes: esModoVerMes ? filtroMes : mesSaltoVerMes,
+                  anio: esModoVerMes ? filtroAnio : anioSaltoVerMes,
+                })
+              }
+              className={`mode-pill-btn ${esModoVerMes ? "active-ver-mes" : ""}`}
+            >
+              Ver Mes
+            </button>
+          </div>
+
+          {!esModoVerMes && (
             <span style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
               Periodo activo: {tituloPeriodo} · {initialItems.length} reg.
             </span>
@@ -170,152 +170,131 @@ export default function TablaTransacciones({
             className="compact"
             value={filtroMes}
             options={opcionesMes}
-            onChange={(val) =>
-              void onCambiarFiltros({ mes: val, anio: filtroAnio })
-            }
+            onChange={(val) => void onCambiarFiltros({ mes: val, anio: filtroAnio })}
           />
-
           <CustomSelect
             ariaLabel="Año del historial"
             className="compact"
             menuAlign="right"
             value={filtroAnio}
             options={opcionesAnio}
-            onChange={(val) =>
-              void onCambiarFiltros({ mes: filtroMes, anio: val })
-            }
+            onChange={(val) => void onCambiarFiltros({ mes: filtroMes, anio: val })}
           />
         </div>
       </div>
 
-      <div
-        id="tablaScrollContainer"
-        style={
-          sinLimiteHistorial
-            ? { border: "1px solid var(--border-hairline)", borderRadius: "8px" }
-            : {
-                maxHeight: "620px",
-                overflowY: "auto",
-                border: "1px solid var(--border-hairline)",
-                borderRadius: "8px",
-              }
-        }
-      >
-        <table className="tx-table">
-          <thead>
-            <tr>
-              <th style={{ width: esModoVerMes ? "110px" : "150px" }}>
-                {esModoVerMes ? "Hora" : "Fecha / Hora"}
-              </th>
-              <th>Tipo</th>
-              <th>Categoría</th>
-              <th>Descripción</th>
-              <th className="num">Monto ({simbolo})</th>
-              <th className="num">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {initialItems.length > 0 ? (
-              esModoVerMes ? (
-                agrupadosPorDia.map(([fechaIso, itemsDelDia]) => {
-                  const parts = parseIsoDateParts(fechaIso);
-                  const dowIndex =
-                    (new Date(Date.UTC(parts.year, parts.month - 1, parts.day)).getUTCDay() + 6) % 7;
-                  const diaNombre = DIAS_SEMANA_ES[dowIndex] ?? "";
-                  const netoDia = itemsDelDia.reduce(
-                    (acc, t) => acc + (t.tipo === "ingreso" ? t.monto : -t.monto),
-                    0
-                  );
+      {esModoVerMes ? (
+        <div
+          id="tablaScrollContainer"
+          className="ver-mes-scroll-wrap"
+          style={sinLimiteHistorial ? undefined : { maxHeight: "640px", overflowY: "auto" }}
+        >
+          {initialItems.length > 0 ? (
+            <div className="ver-mes-cards-list">
+              {agrupadosPorDia.map(([fechaIso, itemsDelDia]) => {
+                const parts = parseIsoDateParts(fechaIso);
+                const dowIndex =
+                  (new Date(Date.UTC(parts.year, parts.month - 1, parts.day)).getUTCDay() + 6) % 7;
+                const diaNombre = DIAS_SEMANA_ES[dowIndex] ?? "";
+                const netoDia = itemsDelDia.reduce(
+                  (acc, t) => acc + (t.tipo === "ingreso" ? t.monto : -t.monto),
+                  0
+                );
 
-                  return (
-                    <Fragment key={fechaIso}>
-                      <tr className="ver-mes-day-divider">
-                        <td colSpan={6} style={{ padding: "8px 14px" }}>
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                            <span className="ver-mes-day-tag">
-                              {parts.day} {nombreMesActivo.slice(0, 3)} · {diaNombre}
-                              <span style={{ color: "var(--text-muted)", fontWeight: 500, marginLeft: "6px" }}>
-                                ({itemsDelDia.length})
-                              </span>
-                            </span>
-                            <span
-                              className={`tabular-nums ${netoDia >= 0 ? "amt-in" : "amt-out"} ${
-                                modoPrivacidad ? "privacy-dots" : ""
-                              }`}
-                              style={{ fontSize: "0.76rem", fontWeight: 600 }}
-                            >
-                              {mostrarMontoMoneda(formatoMoneda(netoDia, moneda), modoPrivacidad, moneda)}
-                            </span>
-                          </div>
-                        </td>
-                      </tr>
+                return (
+                  <article key={fechaIso} className="ver-mes-day-card">
+                    <div className="ver-mes-day-left">
+                      <div>
+                        <div className="ver-mes-day-title tabular-nums">
+                          {parts.day} {nombreMesActivo.slice(0, 3)}
+                        </div>
+                        <div className="ver-mes-day-weekday">{diaNombre}</div>
+                      </div>
+                      <div>
+                        <div
+                          className={`ver-mes-day-net tabular-nums ${netoDia >= 0 ? "amt-in" : "amt-out"} ${
+                            modoPrivacidad ? "privacy-dots" : ""
+                          }`}
+                        >
+                          {mostrarMontoMoneda(
+                            formatoMoneda(Math.abs(netoDia), moneda),
+                            modoPrivacidad,
+                            moneda,
+                            netoDia >= 0 ? "+" : "-"
+                          )}
+                        </div>
+                        <div className="ver-mes-day-count">
+                          {itemsDelDia.length} {itemsDelDia.length === 1 ? "movimiento" : "movimientos"}
+                        </div>
+                      </div>
+                    </div>
 
+                    <div className="ver-mes-day-right">
                       {itemsDelDia.map((tx) => (
-                        <tr key={tx.id}>
-                          <td className="tabular-nums" style={{ fontSize: "0.82rem", color: "var(--text-secondary)" }}>
-                            {tx.hora_fmt || "—"}
-                          </td>
-                          <td>
-                            <span className={tx.tipo === "ingreso" ? "amt-in" : "amt-out"} style={{ fontWeight: 600 }}>
-                              {tx.tipo === "ingreso" ? "Ingreso" : "Egreso"}
-                            </span>
-                          </td>
-                          <td>
-                            <span style={{ display: "inline-flex", alignItems: "center", gap: "7px" }}>
-                              <span
-                                className="cat-color-dot"
-                                style={{ backgroundColor: colorPorCategoria.get(tx.categoria) ?? "#3b82f6" }}
-                              />
-                              <span>{tx.categoria}</span>
-                              {tx.subperfil_nombre && (
-                                <span style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>
-                                  ({tx.subperfil_nombre})
-                                </span>
-                              )}
-                            </span>
-                          </td>
-                          <td style={{ color: "var(--text-secondary)" }}>{tx.descripcion || "—"}</td>
-                          <td
-                            className={`num tabular-nums ${tx.tipo === "ingreso" ? "amt-in" : "amt-out"} ${
+                        <div key={tx.id} className="ver-mes-tx-row">
+                          <span className="ver-mes-tx-hora tabular-nums">{tx.hora_fmt || "—"}</span>
+                          <span className={tx.tipo === "ingreso" ? "amt-in" : "amt-out"} style={{ fontWeight: 600 }}>
+                            {tx.tipo === "ingreso" ? "Ingreso" : "Egreso"}
+                          </span>
+                          <span className="ver-mes-tx-cat">
+                            <span
+                              className="cat-color-dot"
+                              style={{ backgroundColor: colorPorCategoria.get(tx.categoria) ?? "#3b82f6" }}
+                            />
+                            <span>{tx.categoria}</span>
+                            {tx.subperfil_nombre && (
+                              <span style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>
+                                ({tx.subperfil_nombre})
+                              </span>
+                            )}
+                          </span>
+                          <span
+                            className={`ver-mes-tx-monto tabular-nums ${tx.tipo === "ingreso" ? "amt-in" : "amt-out"} ${
                               modoPrivacidad ? "privacy-dots" : ""
                             }`}
-                            style={{ fontWeight: 600 }}
                           >
-                            {mostrarMontoMoneda(
-                              tx.monto_fmt,
-                              modoPrivacidad,
-                              moneda,
-                              tx.tipo === "ingreso" ? "+" : "-"
-                            )}
-                          </td>
-                          <td className="num">
-                            <div className="row-actions">
-                              <button
-                                type="button"
-                                onClick={() => onEditarTx(tx)}
-                                className="btn btn-secondary btn-sm"
-                                style={{ padding: "2px 6px", fontSize: "0.75rem" }}
-                                title="Editar"
-                              >
-                                ✏️
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => void handleDobleClickEliminar(tx.id)}
-                                className={`btn btn-danger btn-sm ${armadoTxId === tx.id ? "btn-danger-armed" : ""}`}
-                                style={{ padding: "2px 6px", fontSize: "0.75rem" }}
-                                title="Eliminar"
-                              >
-                                {armadoTxId === tx.id ? "⚠️ ¿Seguro?" : <AppIcon name="papelera" size={14} />}
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
+                            {mostrarMontoMoneda(tx.monto_fmt, modoPrivacidad, moneda, tx.tipo === "ingreso" ? "+" : "-")}
+                          </span>
+                          <span className="ver-mes-tx-desc">{tx.descripcion || "—"}</span>
+                          <div className="row-actions ver-mes-tx-actions">
+                            <button type="button" onClick={() => onEditarTx(tx)} className="btn btn-secondary btn-sm" style={{ padding: "2px 6px", fontSize: "0.75rem" }} title="Editar">✏️</button>
+                            <button type="button" onClick={() => void handleDobleClickEliminar(tx.id)} className={`btn btn-danger btn-sm ${armadoTxId === tx.id ? "btn-danger-armed" : ""}`} style={{ padding: "2px 6px", fontSize: "0.75rem" }} title="Eliminar">
+                              {armadoTxId === tx.id ? "⚠️" : <AppIcon name="papelera" size={14} />}
+                            </button>
+                          </div>
+                        </div>
                       ))}
-                    </Fragment>
-                  );
-                })
-              ) : (
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="empty-state">No hay transacciones registradas en este mes.</div>
+          )}
+        </div>
+      ) : (
+        <div
+          id="tablaScrollContainer"
+          style={
+            sinLimiteHistorial
+              ? { border: "1px solid var(--border-hairline)", borderRadius: "8px" }
+              : { maxHeight: "620px", overflowY: "auto", border: "1px solid var(--border-hairline)", borderRadius: "8px" }
+          }
+        >
+          <table className="tx-table">
+            <thead>
+              <tr>
+                <th style={{ width: "150px" }}>Fecha / Hora</th>
+                <th>Tipo</th>
+                <th>Categoría</th>
+                <th>Descripción</th>
+                <th className="num">Monto ({simbolo})</th>
+                <th className="num">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {initialItems.length > 0 ? (
                 initialItems.map((tx) => (
                   <tr key={tx.id}>
                     <td className="tabular-nums" style={{ fontSize: "0.82rem" }}>
@@ -328,67 +307,36 @@ export default function TablaTransacciones({
                     </td>
                     <td>
                       <span style={{ display: "inline-flex", alignItems: "center", gap: "7px" }}>
-                        <span
-                          className="cat-color-dot"
-                          style={{ backgroundColor: colorPorCategoria.get(tx.categoria) ?? "#3b82f6" }}
-                        />
+                        <span className="cat-color-dot" style={{ backgroundColor: colorPorCategoria.get(tx.categoria) ?? "#3b82f6" }} />
                         <span>{tx.categoria}</span>
-                        {tx.subperfil_nombre && (
-                          <span style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>
-                            ({tx.subperfil_nombre})
-                          </span>
-                        )}
+                        {tx.subperfil_nombre && <span style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>({tx.subperfil_nombre})</span>}
                       </span>
                     </td>
                     <td style={{ color: "var(--text-secondary)" }}>{tx.descripcion || "—"}</td>
-                    <td
-                      className={`num tabular-nums ${tx.tipo === "ingreso" ? "amt-in" : "amt-out"} ${
-                        modoPrivacidad ? "privacy-dots" : ""
-                      }`}
-                      style={{ fontWeight: 600 }}
-                    >
-                      {mostrarMontoMoneda(
-                        tx.monto_fmt,
-                        modoPrivacidad,
-                        moneda,
-                        tx.tipo === "ingreso" ? "+" : "-"
-                      )}
+                    <td className={`num tabular-nums ${tx.tipo === "ingreso" ? "amt-in" : "amt-out"} ${modoPrivacidad ? "privacy-dots" : ""}`} style={{ fontWeight: 600 }}>
+                      {mostrarMontoMoneda(tx.monto_fmt, modoPrivacidad, moneda, tx.tipo === "ingreso" ? "+" : "-")}
                     </td>
                     <td className="num">
                       <div className="row-actions">
-                        <button
-                          type="button"
-                          onClick={() => onEditarTx(tx)}
-                          className="btn btn-secondary btn-sm"
-                          style={{ padding: "2px 6px", fontSize: "0.75rem" }}
-                          title="Editar"
-                        >
-                          ✏️
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleDobleClickEliminar(tx.id)}
-                          className={`btn btn-danger btn-sm ${armadoTxId === tx.id ? "btn-danger-armed" : ""}`}
-                          style={{ padding: "2px 6px", fontSize: "0.75rem" }}
-                          title="Eliminar"
-                        >
+                        <button type="button" onClick={() => onEditarTx(tx)} className="btn btn-secondary btn-sm" style={{ padding: "2px 6px", fontSize: "0.75rem" }} title="Editar">✏️</button>
+                        <button type="button" onClick={() => void handleDobleClickEliminar(tx.id)} className={`btn btn-danger btn-sm ${armadoTxId === tx.id ? "btn-danger-armed" : ""}`} style={{ padding: "2px 6px", fontSize: "0.75rem" }} title="Eliminar">
                           {armadoTxId === tx.id ? "⚠️ ¿Seguro?" : <AppIcon name="papelera" size={14} />}
                         </button>
                       </div>
                     </td>
                   </tr>
                 ))
-              )
-            ) : (
-              <tr>
-                <td colSpan={6}>
-                  <div className="empty-state">No hay transacciones registradas en este periodo.</div>
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+              ) : (
+                <tr>
+                  <td colSpan={6}>
+                    <div className="empty-state">No hay transacciones registradas en este periodo.</div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }

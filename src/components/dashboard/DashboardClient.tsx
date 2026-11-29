@@ -42,9 +42,7 @@ export default function DashboardClient({
   const [modalAjustesAbierto, setModalAjustesAbierto] = useState(false);
   const [modalBuscadorAbierto, setModalBuscadorAbierto] = useState(false);
   const [txEditando, setTxEditando] = useState<TransaccionDTO | null>(null);
-  const [modoCombo, setModoCombo] = useState<"perfiles" | "subperfiles">(
-    initialEstado.subperfiles.length > 0 ? "subperfiles" : "perfiles"
-  );
+  const [modoCombo, setModoCombo] = useState<"perfiles" | "subperfiles">("perfiles");
   const [modoSimpleForm, setModoSimpleForm] = useState(true);
 
   const { estado } = ds;
@@ -80,6 +78,8 @@ export default function DashboardClient({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  const enVistaTodos = estado.subperfiles.length > 0 && estado.subperfil_activo_id === null;
+
   return (
     <div
       className={
@@ -87,6 +87,7 @@ export default function DashboardClient({
           ed.editModeTextos ? "app-edit-mode-frame" : "",
           estado.ajustes.densidad === "compacta" ? "density-compact" : "",
           estado.ajustes.paletaSobria ? "theme-sobrio" : "",
+          enVistaTodos ? "is-subperfil-todos" : "",
         ]
           .filter(Boolean)
           .join(" ") || undefined
@@ -129,17 +130,10 @@ export default function DashboardClient({
         modoCombo={modoCombo}
         modalPerfilesAbierto={modalPerfilesAbierto}
         onCambiarSubperfil={(subId) => void actions.handleCambiarSubperfil(subId)}
-        onClicIconoCombo={() => {
-          if (modalPerfilesAbierto && estado.subperfiles.length > 0) {
-            setModalPerfilesAbierto(false);
-            setModoCombo((m) => (m === "subperfiles" ? "perfiles" : "subperfiles"));
-            return;
-          }
-          setModalPerfilesAbierto((v) => !v);
-        }}
-        onDobleClicIconoCombo={() => {
+        onClicIconoCombo={() => setModalPerfilesAbierto((v) => !v)}
+        onContextMenuIconoCombo={(e) => {
+          e.preventDefault();
           if (estado.subperfiles.length > 0) {
-            setModalPerfilesAbierto(false);
             setModoCombo((m) => (m === "subperfiles" ? "perfiles" : "subperfiles"));
           }
         }}
@@ -232,43 +226,46 @@ export default function DashboardClient({
             />
 
             <div className="sidebar-stack">
-              <FormularioRegistro
-                moneda={moneda}
-                subperfiles={estado.subperfiles}
-                subperfilId={ds.subperfilRegistroId}
-                categoriasEgreso={estado.categorias_egreso}
-                categoriasIngreso={estado.categorias_ingreso}
-                categoriaPredeterminada={estado.ajustes.categoriaPredeterminada}
-                barraPreviewRegistro={estado.ajustes.barraPreviewRegistro}
-                limitarAnios={estado.ajustes.limitarAniosCalendario}
-                fechaSeleccionada={ds.diaSeleccionado}
-                hoyIso={estado.hoy_iso}
-                focusPing={ds.focusPing}
-                textos={estado.textos}
-                editModeTextos={ed.editModeTextos}
-                onGuardarTexto={ed.handleGuardarTexto}
-                onCambiarFechaSeleccionada={ds.setDiaSeleccionado}
-                onMoverDiaFlecha={ds.handleMoverDiaFlecha}
-                onRotarSubperfil={(delta) => {
-                  if (estado.subperfiles.length === 0) return;
-                  const idx = estado.subperfiles.findIndex((s) => s.id === ds.subperfilRegistroId);
-                  const next = estado.subperfiles[(Math.max(0, idx) + delta + estado.subperfiles.length) % estado.subperfiles.length];
-                  ds.setSubperfilRegistroId(next.id);
-                  setModoCombo("subperfiles");
-                  void actions.handleCambiarSubperfil(next.id);
-                }}
-                onModoSimpleChange={setModoSimpleForm}
-                onRegistrarExito={async (fechaTx) => {
-                  ds.setDiaSeleccionado(fechaTx);
-                  const nuevoEstado = await ds.refrescarEstado({
-                    vista: estado.vista,
-                    fecha: fechaTx,
-                  });
-                  actions.verificarAlertaTope(nuevoEstado, fechaTx);
-                }}
-                onNotificar={ds.notificar}
-                onToastSutil={ds.lanzarToastSutil}
-              />
+              {!enVistaTodos && (
+                <FormularioRegistro
+                  moneda={moneda}
+                  subperfiles={estado.subperfiles}
+                  subperfilId={ds.subperfilRegistroId}
+                  categoriasEgreso={estado.categorias_egreso}
+                  categoriasIngreso={estado.categorias_ingreso}
+                  categoriaPredeterminada={estado.ajustes.categoriaPredeterminada}
+                  barraPreviewRegistro={estado.ajustes.barraPreviewRegistro}
+                  limitarAnios={estado.ajustes.limitarAniosCalendario}
+                  fechaSeleccionada={ds.diaSeleccionado}
+                  hoyIso={estado.hoy_iso}
+                  focusPing={ds.focusPing}
+                  textos={estado.textos}
+                  editModeTextos={ed.editModeTextos}
+                  onGuardarTexto={ed.handleGuardarTexto}
+                  onCambiarFechaSeleccionada={ds.setDiaSeleccionado}
+                  onMoverDiaFlecha={ds.handleMoverDiaFlecha}
+                  onRotarSubperfil={(delta) => {
+                    if (estado.subperfiles.length === 0) return;
+                    const idx = estado.subperfiles.findIndex((s) => s.id === ds.subperfilRegistroId);
+                    const next = estado.subperfiles[(Math.max(0, idx) + delta + estado.subperfiles.length) % estado.subperfiles.length];
+                    ds.setSubperfilRegistroId(next.id);
+                    setModoCombo("subperfiles");
+                    void actions.handleCambiarSubperfil(next.id);
+                    ds.lanzarToastSutil(`${next.icono} ${next.nombre} · Perfil: ${estado.perfil_actual.nombre}`);
+                  }}
+                  onModoSimpleChange={setModoSimpleForm}
+                  onRegistrarExito={async (fechaTx) => {
+                    ds.setDiaSeleccionado(fechaTx);
+                    const nuevoEstado = await ds.refrescarEstado({
+                      vista: estado.vista,
+                      fecha: fechaTx,
+                    });
+                    actions.verificarAlertaTope(nuevoEstado, fechaTx);
+                  }}
+                  onNotificar={ds.notificar}
+                  onToastSutil={ds.lanzarToastSutil}
+                />
+              )}
 
               {estado.ajustes.mostrarMovimientosDia && (
                 <MovimientosDiaCard
@@ -276,7 +273,7 @@ export default function DashboardClient({
                   movimientosPeriodo={estado.movimientos_periodo}
                   categorias={estado.categorias}
                   moneda={moneda}
-                  expandido={modoSimpleForm}
+                  expandido={modoSimpleForm || enVistaTodos}
                   modoPrivacidad={estado.ajustes.modoPrivacidad}
                   onEditarTx={(tx) => setTxEditando(tx)}
                   onEliminarTx={actions.handleEliminarTx}
@@ -345,6 +342,8 @@ export default function DashboardClient({
           initialItems={estado.transacciones_historial}
           tituloPeriodo={estado.titulo_periodo}
           hoyAnio={estado.hoy_iso.slice(0, 4)}
+          mesPeriodoActivo={estado.fecha_ref.slice(5, 7)}
+          anioPeriodoActivo={estado.fecha_ref.slice(0, 4)}
           moneda={moneda}
           todasCategorias={estado.categorias}
           filtroMes={ds.historialMes}
@@ -381,9 +380,17 @@ export default function DashboardClient({
         modalAjustesAbierto={modalAjustesAbierto}
         modalBuscadorAbierto={modalBuscadorAbierto}
         txEditando={txEditando}
+        modoComboModal={modoCombo}
         editModeTextos={ed.editModeTextos}
         onCerrarCategorias={() => setModalCategoriasAbierto(false)}
-        onCerrarPerfiles={() => setModalPerfilesAbierto(false)}
+        onCerrarPerfiles={(modoFinal) => {
+          setModalPerfilesAbierto(false);
+          if (modoFinal === "subperfiles" && estado.subperfiles.length > 0) {
+            setModoCombo("subperfiles");
+          } else {
+            setModoCombo("perfiles");
+          }
+        }}
         onCerrarPapelera={() => setModalPapeleraAbierto(false)}
         onCerrarProgramados={() => setModalProgramadosAbierto(false)}
         onCerrarAjustes={() => setModalAjustesAbierto(false)}

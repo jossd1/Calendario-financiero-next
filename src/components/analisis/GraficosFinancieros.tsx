@@ -252,55 +252,7 @@ export default function GraficosFinancieros({
   };
 
   return (
-    <div className="charts-grid" style={{ marginTop: "16px" }}>
-      <article className="analysis-subcard">
-        <div className="panel-header">
-          <h3
-            className="panel-title"
-            style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}
-          >
-            <AppIcon name="resumen" size={16} />
-            <EditableText
-              clave="tituloGraficoDona"
-              textos={textos}
-              editMode={editModeTextos}
-              onGuardarTexto={onGuardarTexto}
-            />
-          </h3>
-        </div>
-        {chartData.categoriasLabels.length > 0 ? (
-          <div className="dona-resumen-split">
-            <div style={{ position: "relative", height: "220px", width: "100%" }}>
-              <Doughnut data={doughnutData} options={doughnutOptions} />
-            </div>
-            <div className="dona-resumen-list">
-              {desgloseEgresos.map((item, idx) => {
-                const colorCat = colorDeCategoria(item.categoria, idx);
-                return (
-                  <div key={item.categoria} className="dona-resumen-item">
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8rem", gap: "8px" }}>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontWeight: 600 }}>
-                        <span className="cat-color-dot" style={{ backgroundColor: colorCat }} />
-                        {item.categoria}
-                      </span>
-                      <span className={`tabular-nums ${modoPrivacidad ? "privacy-dots" : ""}`} style={{ fontSize: "0.78rem" }}>
-                        {mostrarMontoMoneda(item.monto_fmt, modoPrivacidad, moneda)}{" "}
-                        <span style={{ color: "var(--text-muted)" }}>({item.porcentaje}%)</span>
-                      </span>
-                    </div>
-                    <div style={{ background: "rgba(255,255,255,0.06)", height: "5px", borderRadius: "3px", overflow: "hidden" }}>
-                      <div style={{ backgroundColor: colorCat, width: `${item.porcentaje}%`, height: "100%" }} />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        ) : (
-          <div className="empty-state">No hay egresos en este periodo.</div>
-        )}
-      </article>
-
+    <div className="charts-stack" style={{ marginTop: "16px" }}>
       <article className="analysis-subcard">
         <div className="panel-header">
           <h3 className="panel-title">
@@ -335,6 +287,54 @@ export default function GraficosFinancieros({
             <Line data={lineData} options={lineOptions} />
           )}
         </div>
+      </article>
+
+      <article className="analysis-subcard">
+        <div className="panel-header">
+          <h3
+            className="panel-title"
+            style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}
+          >
+            <AppIcon name="resumen" size={16} />
+            <EditableText
+              clave="tituloGraficoDona"
+              textos={textos}
+              editMode={editModeTextos}
+              onGuardarTexto={onGuardarTexto}
+            />
+          </h3>
+        </div>
+        {chartData.categoriasLabels.length > 0 ? (
+          <div className="dona-resumen-split is-wide">
+            <div style={{ position: "relative", height: "220px", width: "100%" }}>
+              <Doughnut data={doughnutData} options={doughnutOptions} />
+            </div>
+            <div className="dona-resumen-list is-two-col">
+              {desgloseEgresos.map((item, idx) => {
+                const colorCat = colorDeCategoria(item.categoria, idx);
+                return (
+                  <div key={item.categoria} className="dona-resumen-item">
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.82rem", gap: "8px" }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", fontWeight: 600 }}>
+                        <span className="cat-color-dot" style={{ backgroundColor: colorCat }} />
+                        {item.categoria}
+                      </span>
+                      <span className={`tabular-nums ${modoPrivacidad ? "privacy-dots" : ""}`} style={{ fontSize: "0.8rem" }}>
+                        {mostrarMontoMoneda(item.monto_fmt, modoPrivacidad, moneda)}{" "}
+                        <span style={{ color: "var(--text-muted)" }}>({item.porcentaje}%)</span>
+                      </span>
+                    </div>
+                    <div style={{ background: "rgba(255,255,255,0.06)", height: "6px", borderRadius: "3px", overflow: "hidden" }}>
+                      <div style={{ backgroundColor: colorCat, width: `${item.porcentaje}%`, height: "100%" }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
+          <div className="empty-state">No hay egresos en este periodo.</div>
+        )}
       </article>
     </div>
   );

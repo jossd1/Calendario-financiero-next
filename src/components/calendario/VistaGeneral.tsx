@@ -175,6 +175,7 @@ export default function VistaGeneral({
             <div className="analysis-subcard" style={{ marginBottom: "20px" }}>
               <GeneralGraficoEvolucion
                 evolucion={datos.evolucion_mensual}
+                evolucionDiaria={datos.evolucion_diaria}
                 moneda={moneda}
                 modoPrivacidad={ajustes.modoPrivacidad}
                 paletaSobria={ajustes.paletaSobria}

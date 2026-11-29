@@ -1,7 +1,7 @@
 "use client";
 
 import AppIcon from "@/components/AppIcon";
-import CustomSelect from "@/components/CustomSelect";
+import CustomSelect, { type CustomSelectOption } from "@/components/CustomSelect";
 import EditableText from "@/components/EditableText";
 import { obtenerMonedaInfo } from "@/lib/monedas";
 import type { PerfilDTO, SubperfilDTO, TextosUI } from "@/types";
@@ -29,7 +29,7 @@ interface TopbarProps {
   onCambiarPerfil: (perfilId: number) => void;
   onCambiarSubperfil: (subperfilId: number | null) => void;
   onClicIconoCombo: () => void;
-  onDobleClicIconoCombo: () => void;
+  onContextMenuIconoCombo: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onAbrirCategorias: () => void;
   onAbrirPapelera: () => void;
   onAbrirProgramados: () => void;
@@ -60,7 +60,7 @@ export default function Topbar({
   onCambiarPerfil,
   onCambiarSubperfil,
   onClicIconoCombo,
-  onDobleClicIconoCombo,
+  onContextMenuIconoCombo,
   onAbrirCategorias,
   onAbrirPapelera,
   onAbrirProgramados,
@@ -75,12 +75,20 @@ export default function Topbar({
     return { value: String(p.id), label: p.nombre, hint: `${m.codigo} ${m.simbolo}` };
   });
 
-  const opcionesSub = subperfiles.map((s) => ({
-    value: String(s.id),
-    label: `${s.icono} ${s.nombre}`,
-    hint: `[${s.atajo}]`,
-  }));
-
+  const opcionesSub: CustomSelectOption[] = [
+    ...subperfiles.map((s) => ({
+      value: String(s.id),
+      label: `${s.icono} ${s.nombre}`,
+      hint: `[${s.atajo}]`,
+    })),
+    {
+      value: "__TODOS__",
+      label: "🌐 Todos",
+      grupo: "Vista consolidada",
+      hint: "Solo análisis",
+      variant: "special",
+    },
+  ];
   return (
     <header className="topbar">
       <div className="topbar-inner">
@@ -101,9 +109,9 @@ export default function Topbar({
             <button
               type="button"
               onClick={onClicIconoCombo}
-              onDoubleClick={onDobleClicIconoCombo}
+              onContextMenu={onContextMenuIconoCombo}
               className="profile-gear-btn"
-              title="1 clic: abrir modal · 2º clic: alternar Perfiles / Subperfiles"
+              title="Clic izquierdo: abrir modal · Clic derecho: alternar Perfiles / Subperfiles"
               aria-label="Administrar perfiles y subperfiles"
             >
               <AppIcon name={mostrarSub ? "subperfil" : "perfilEngranaje"} size={17} />
@@ -112,10 +120,20 @@ export default function Topbar({
               ariaLabel={mostrarSub ? "Seleccionar subperfil" : "Seleccionar perfil"}
               className="compact"
               triggerClassName="profile-trigger"
-              placeholder={mostrarSub && subperfilActivoId === null ? "Todos" : "Seleccionar"}
-              value={mostrarSub ? (subperfilActivoId ? String(subperfilActivoId) : "") : String(perfilActual.id)}
+              placeholder="Seleccionar"
+              value={
+                mostrarSub
+                  ? subperfilActivoId
+                    ? String(subperfilActivoId)
+                    : "__TODOS__"
+                  : String(perfilActual.id)
+              }
               options={mostrarSub ? opcionesSub : opcionesPerfiles}
-              onChange={(val) => (mostrarSub ? onCambiarSubperfil(Number(val)) : onCambiarPerfil(Number(val)))}
+              onChange={(val) =>
+                mostrarSub
+                  ? onCambiarSubperfil(val === "__TODOS__" ? null : Number(val))
+                  : onCambiarPerfil(Number(val))
+              }
             />
           </div>
 

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, count, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { subperfiles } from "@/db/schema";
 import { obtenerPerfilActivo } from "@/lib/perfil";
@@ -58,18 +58,6 @@ export async function DELETE(
     }
 
     const { perfilActual } = await obtenerPerfilActivo();
-    const [{ total }] = await db
-      .select({ total: count() })
-      .from(subperfiles)
-      .where(eq(subperfiles.perfil_id, perfilActual.id));
-
-    if (Number(total) <= 1) {
-      return NextResponse.json(
-        { ok: false, error: "Debes mantener al menos un subperfil." },
-        { status: 400 }
-      );
-    }
-
     await db
       .delete(subperfiles)
       .where(

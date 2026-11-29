@@ -226,7 +226,7 @@ export default function ModalCategorias({
         <div className="modal-content-box">
           <div className="panel-header">
             <h3 className="panel-title">
-              Gestión de Categorías, Colores y Atajos
+              Categorías
             </h3>
             <button
               type="button"

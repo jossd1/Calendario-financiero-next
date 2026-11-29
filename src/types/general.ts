@@ -9,6 +9,15 @@ export interface EvolucionMensualItem {
   acumulado: number;
 }
 
+export interface EvolucionDiariaItem {
+  fecha_iso: string;
+  etiqueta: string;
+  ingresos: number;
+  egresos: number;
+  neto: number;
+  acumulado: number;
+}
+
 export interface ComparativaAnualItem {
   anio: number;
   ingresos: number;
@@ -54,6 +63,7 @@ export interface DatosGeneralDTO {
   mejor_mes: { etiqueta: string; neto: number } | null;
   mes_mayor_gasto: { etiqueta: string; egresos: number } | null;
   evolucion_mensual: EvolucionMensualItem[];
+  evolucion_diaria: EvolucionDiariaItem[];
   comparativa_anual: ComparativaAnualItem[];
   detalle_anuales: AnioDetalleItem[];
   top_categorias: RecordCategoriaItem[];

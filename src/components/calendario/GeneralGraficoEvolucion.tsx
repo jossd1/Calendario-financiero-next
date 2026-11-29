@@ -17,7 +17,7 @@ import { Chart } from "react-chartjs-2";
 import GeneralGraficoBolsa from "@/components/calendario/GeneralGraficoBolsa";
 import { buildGeneralChartConfig } from "@/components/calendario/GeneralChartConfig";
 import { formatoMoneda, mostrarMontoMoneda } from "@/lib/monedas";
-import type { EvolucionMensualItem } from "@/types/general";
+import type { EvolucionDiariaItem, EvolucionMensualItem } from "@/types/general";
 
 ChartJS.register(
   BarController,
@@ -36,6 +36,7 @@ interface GeneralGraficoEvolucionProps {
   moneda: string;
   modoPrivacidad: boolean;
   paletaSobria: boolean;
+  evolucionDiaria: EvolucionDiariaItem[];
 }
 
 export default function GeneralGraficoEvolucion({
@@ -43,6 +44,7 @@ export default function GeneralGraficoEvolucion({
   moneda,
   modoPrivacidad,
   paletaSobria,
+  evolucionDiaria,
 }: GeneralGraficoEvolucionProps) {
   const [modoVista, setModoVista] = useState<"bolsa" | "flujo">("bolsa");
   const [mostrarSaldo, setMostrarSaldo] = useState(true);
@@ -170,7 +172,7 @@ export default function GeneralGraficoEvolucion({
 
       {modoVista === "bolsa" ? (
         <GeneralGraficoBolsa
-          evolucion={evolucion}
+          evolucion={evolucionDiaria}
           moneda={moneda}
           modoPrivacidad={modoPrivacidad}
           paletaSobria={paletaSobria}

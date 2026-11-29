@@ -180,9 +180,18 @@
   }
 
   .profile-combo.is-above-backdrop { position: relative; z-index: 101; }
-  .topbar-todos-btn { background-color: var(--bg-surface); border-color: var(--border-hairline); color: var(--text-secondary); min-height: 34px; }
-  .topbar-todos-btn.is-active { background-color: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.42); color: var(--neutral-color); }
-
+  .is-subperfil-todos .topbar {
+    border-bottom-color: rgba(168, 85, 247, 0.36);
+  }
+  .is-subperfil-todos .profile-combo {
+    border-color: rgba(168, 85, 247, 0.45);
+    box-shadow: 0 0 0 1px rgba(168, 85, 247, 0.16);
+  }
+  .is-subperfil-todos .panel,
+  .is-subperfil-todos .kpi-card {
+    border-color: rgba(168, 85, 247, 0.2);
+  }
+  
   .profile-quick-arrows button {
     width: 24px;
     border: none;

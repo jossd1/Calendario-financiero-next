@@ -8,6 +8,7 @@ export interface CustomSelectOption {
   color?: string;
   grupo?: string;
   hint?: string;
+  variant?: "default" | "special";
 }
 
 interface CustomSelectProps {
@@ -110,7 +111,9 @@ export default function CustomSelect({
                     onChange(opt.value);
                     setAbierto(false);
                   }}
-                  className={`custom-select-option ${activa ? "is-active" : ""}`}
+                  className={`custom-select-option ${activa ? "is-active" : ""} ${
+                    opt.variant === "special" ? "is-special" : ""
+                  }`.trim()}
                 >
                   <span className="custom-select-option-left">
                     {opt.color && (

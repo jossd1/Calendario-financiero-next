@@ -239,6 +239,76 @@
     opacity: 0.58;
     transform: scale(0.95);
   }
+
+  .crypto-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .crypto-ticker {
+    display: inline-flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .crypto-pair {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+  }
+  .crypto-price {
+    font-family: var(--font-mono);
+    font-size: 1.08rem;
+    color: var(--text-primary);
+  }
+  .crypto-delta {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+  .crypto-delta.is-up { color: #c084fc; }
+  .crypto-delta.is-down { color: var(--expense-color); }
+  .crypto-periods {
+    display: inline-flex;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 9px;
+    background-color: rgba(6, 9, 17, 0.86);
+    border: 1px solid var(--border-hairline);
+  }
+  .crypto-period-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.14s ease, color 0.14s ease;
+  }
+  .crypto-period-btn:hover { color: var(--text-primary); }
+  .crypto-period-btn.is-active {
+    background-color: rgba(168, 85, 247, 0.22);
+    color: #e9d5ff;
+  }
+  .crypto-scrubber {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.74rem;
+    color: var(--text-muted);
+  }
+  .crypto-range-input {
+    flex: 1;
+    accent-color: #a855f7;
+    cursor: pointer;
+  }
 }
 
 @keyframes magicPopIn {

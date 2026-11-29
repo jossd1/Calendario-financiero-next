@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, count, eq } from "drizzle-orm";
+import { and, count, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { subperfiles } from "@/db/schema";
+import { subperfiles, transacciones } from "@/db/schema";
 import { obtenerPerfilActivo } from "@/lib/perfil";
 import { SUBPERFIL_COOKIE_NAME } from "@/lib/subperfiles";
 
@@ -12,13 +12,17 @@ export async function POST(request: NextRequest) {
     if (body.action === "seleccionar") {
       const subId = body.subperfil_id === null ? null : Number(body.subperfil_id);
       const response = NextResponse.json({ ok: true });
+      const cookieOpts = {
+        httpOnly: true,
+        sameSite: "lax" as const,
+        path: "/",
+        maxAge: 60 * 60 * 24 * 365,
+      };
+
       if (subId === null || !Number.isInteger(subId) || subId <= 0) {
-        response.cookies.set(SUBPERFIL_COOKIE_NAME, "todos", {
-          httpOnly: true,
-          sameSite: "lax",
-          path: "/",
-          maxAge: 60 * 60 * 24 * 365,
-        });
+        response.cookies.set(SUBPERFIL_COOKIE_NAME, "todos", cookieOpts);
+      } else {
+        response.cookies.set(SUBPERFIL_COOKIE_NAME, String(subId), cookieOpts);
       }
       return response;
     }
@@ -40,6 +44,63 @@ export async function POST(request: NextRequest) {
       .select({ total: count() })
       .from(subperfiles)
       .where(eq(subperfiles.perfil_id, perfilActual.id));
+
+    if (Number(total) === 0) {
+      const esNombrePrincipal = nombre.toLowerCase() === "principal";
+      const atajoPrincipal = atajo === "p" ? "0" : "p";
+
+      const creado = await db.transaction(async (tx) => {
+        const [principal] = await tx
+          .insert(subperfiles)
+          .values({
+            perfil_id: perfilActual.id,
+            nombre: esNombrePrincipal ? nombre : "Principal",
+            atajo: esNombrePrincipal ? atajo : atajoPrincipal,
+            icono: esNombrePrincipal ? icono : "🏦",
+            orden: 0,
+          })
+          .returning();
+
+        await tx
+          .update(transacciones)
+          .set({ subperfil_id: principal.id })
+          .where(
+            and(
+              eq(transacciones.perfil_id, perfilActual.id),
+              isNull(transacciones.subperfil_id)
+            )
+          );
+
+        if (esNombrePrincipal) {
+          return principal;
+        }
+
+        const [nuevoSub] = await tx
+          .insert(subperfiles)
+          .values({
+            perfil_id: perfilActual.id,
+            nombre,
+            atajo,
+            icono,
+            orden: 1,
+          })
+          .returning();
+
+        return nuevoSub;
+      });
+
+      const response = NextResponse.json({
+        ok: true,
+        mensaje: `Subperfil '${creado.nombre}' [${creado.atajo}] creado junto a 'Principal'.`,
+      });
+      response.cookies.set(SUBPERFIL_COOKIE_NAME, String(creado.id), {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 365,
+      });
+      return response;
+    }
 
     await db
       .insert(subperfiles)

@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { categorias, perfiles, transacciones } from "@/db/schema";
 import { MESES_ES, formatearFechaDMY } from "@/lib/format";
 import { formatoMoneda, obtenerMonedaInfo } from "@/lib/monedas";
+import { EvolucionDiariaItem } from "@/types/general";
 import type {
   AnioDetalleItem,
   ComparativaAnualItem,
@@ -73,6 +74,7 @@ export async function compilarDatosGenerales(
   let totalIngresos = 0;
   let totalEgresos = 0;
   const porMes = new Map<string, { etiqueta: string; ingresos: number; egresos: number }>();
+  const porDia = new Map<string, { ingresos: number; egresos: number }>();
   const porAnio = new Map<
     number,
     {
@@ -131,6 +133,10 @@ export async function compilarDatosGenerales(
       );
       egresosPorCat.set(r.categoria, (egresosPorCat.get(r.categoria) ?? 0) + monto);
     }
+    const bucketDia = porDia.get(fechaIso) ?? { ingresos: 0, egresos: 0 };
+    if (r.tipo === "ingreso") bucketDia.ingresos += monto;
+    else bucketDia.egresos += monto;
+    porDia.set(fechaIso, bucketDia);
 
     porMes.set(mesKey, bucketMes);
     porAnio.set(anio, bucketAnio);
@@ -138,6 +144,23 @@ export async function compilarDatosGenerales(
 
   let acumulado = 0;
   const evolucionMensual: EvolucionMensualItem[] = [];
+  let acumuladoDia = 0;
+  const evolucionDiaria: EvolucionDiariaItem[] = Array.from(porDia.entries())
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([fechaIso, vals]) => {
+      const neto = vals.ingresos - vals.egresos;
+      acumuladoDia += neto;
+      const [yStr, mStr, dStr] = fechaIso.split("-");
+      const mNombre = MESES_ES[Number(mStr)]?.slice(0, 3) ?? mStr;
+      return {
+        fecha_iso: fechaIso,
+        etiqueta: `${dStr} ${mNombre} ${yStr}`,
+        ingresos: Number(vals.ingresos.toFixed(2)),
+        egresos: Number(vals.egresos.toFixed(2)),
+        neto: Number(neto.toFixed(2)),
+        acumulado: Number(acumuladoDia.toFixed(2)),
+      };
+    });
   let mejorMes: { etiqueta: string; neto: number } | null = null;
   let mesMayorGasto: { etiqueta: string; egresos: number } | null = null;
 
@@ -263,6 +286,7 @@ export async function compilarDatosGenerales(
     mejor_mes: mejorMes,
     mes_mayor_gasto: mesMayorGasto,
     evolucion_mensual: evolucionMensual,
+    evolucion_diaria: evolucionDiaria,
     comparativa_anual: comparativaAnual,
     detalle_anuales: detalleAnuales,
     top_categorias: topCategorias,
