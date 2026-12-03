@@ -1,6 +1,6 @@
 "use client";
 
-interface SubperfilEdicionFormProps {
+interface BilleteraEdicionFormProps {
   nombreOriginal: string;
   icono: string;
   nombre: string;
@@ -13,7 +13,7 @@ interface SubperfilEdicionFormProps {
   onSubmit: (e: React.FormEvent) => Promise<void>;
 }
 
-export default function SubperfilEdicionForm({
+export default function BilleteraEdicionForm({
   nombreOriginal,
   icono,
   nombre,
@@ -24,11 +24,11 @@ export default function SubperfilEdicionForm({
   onCambiarAtajo,
   onCancelar,
   onSubmit,
-}: SubperfilEdicionFormProps) {
+}: BilleteraEdicionFormProps) {
   return (
     <form onSubmit={(e) => void onSubmit(e)} className="modal-edit-card">
       <span className="modal-edit-card-title">
-        Editando subperfil: <strong>{nombreOriginal}</strong>
+        Editando billetera: <strong>{nombreOriginal}</strong>
       </span>
       <div className="modal-sub-form-row">
         <input
@@ -44,7 +44,7 @@ export default function SubperfilEdicionForm({
           value={nombre}
           onChange={(e) => onCambiarNombre(e.target.value)}
           className="input-control"
-          placeholder="Nombre del subperfil"
+          placeholder="Nombre de la billetera"
           required
           maxLength={40}
           style={{ flex: 2, minWidth: "140px" }}

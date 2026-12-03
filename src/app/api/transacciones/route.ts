@@ -6,7 +6,7 @@ import { mapearTransaccion } from "@/lib/dashboard";
 import { esFechaISOValida, obtenerHoyPeruISO } from "@/lib/format";
 import { obtenerMonedaInfo } from "@/lib/monedas";
 import { obtenerPerfilActivo } from "@/lib/perfil";
-import { obtenerSubperfilesPerfil } from "@/lib/subperfiles";
+import { obtenerBilleterasPerfil } from "@/lib/billeteras";
 
 export async function GET(request: NextRequest) {
   try {
@@ -20,10 +20,10 @@ export async function GET(request: NextRequest) {
     const q = (sp.get("q") ?? "").trim();
 
     const { perfilActual } = await obtenerPerfilActivo();
-    const { lista, subperfilActivoId } = await obtenerSubperfilesPerfil(
+    const { lista, billeteraActivaId } = await obtenerBilleterasPerfil(
       perfilActual.id
     );
-    const subperfilMap = new Map(lista.map((s) => [s.id, s]));
+    const billeteraMap = new Map(lista.map((b) => [b.id, b]));
     const moneda = obtenerMonedaInfo(perfilActual.moneda).codigo;
 
     const condiciones = [
@@ -32,8 +32,8 @@ export async function GET(request: NextRequest) {
       gt(transacciones.monto, "0"),
     ];
 
-    if (subperfilActivoId) {
-      condiciones.push(eq(transacciones.subperfil_id, subperfilActivoId));
+    if (billeteraActivaId) {
+      condiciones.push(eq(transacciones.billetera_id, billeteraActivaId));
     }
 
     if (esFechaISOValida(desde) && esFechaISOValida(hasta)) {
@@ -70,7 +70,7 @@ export async function GET(request: NextRequest) {
     const hasMore = filas.length > limit;
     const items = filas
       .slice(0, limit)
-      .map((r) => mapearTransaccion(r, moneda, subperfilMap));
+      .map((r) => mapearTransaccion(r, moneda, billeteraMap));
 
     return NextResponse.json({
       ok: true,
@@ -100,13 +100,13 @@ export async function POST(request: NextRequest) {
         : "pagado";
     const montoRaw = String(body.monto ?? "0").replace(",", ".");
     const montoNum = Number(montoRaw);
-    const rawSubId =
-      body.subperfil_id === null || body.subperfil_id === undefined
+    const rawBilId =
+      body.billetera_id === null || body.billetera_id === undefined
         ? null
-        : Number(body.subperfil_id);
-    const subperfilId =
-      rawSubId !== null && Number.isInteger(rawSubId) && rawSubId > 0
-        ? rawSubId
+        : Number(body.billetera_id);
+    const billeteraId =
+      rawBilId !== null && Number.isInteger(rawBilId) && rawBilId > 0
+        ? rawBilId
         : null;
 
     if (
@@ -129,7 +129,7 @@ export async function POST(request: NextRequest) {
       .insert(transacciones)
       .values({
         perfil_id: perfilActual.id,
-        subperfil_id: subperfilId,
+        billetera_id: billeteraId,
         tipo,
         monto: montoFormateado,
         categoria,

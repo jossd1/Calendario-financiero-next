@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { subperfiles } from "@/db/schema";
+import { billeteras } from "@/db/schema";
 import { obtenerPerfilActivo } from "@/lib/perfil";
-import { SUBPERFIL_COOKIE_NAME } from "@/lib/subperfiles";
+import { BILLETERA_COOKIE_NAME } from "@/lib/billeteras";
 
 export async function PUT(
   request: NextRequest,
@@ -30,17 +30,17 @@ export async function PUT(
 
     const { perfilActual } = await obtenerPerfilActivo();
     await db
-      .update(subperfiles)
+      .update(billeteras)
       .set({ nombre, atajo, icono })
       .where(
-        and(eq(subperfiles.id, subId), eq(subperfiles.perfil_id, perfilActual.id))
+        and(eq(billeteras.id, subId), eq(billeteras.perfil_id, perfilActual.id))
       );
 
     return NextResponse.json({ ok: true, mensaje: "Subperfil actualizado." });
   } catch (error) {
-    console.error("Error en PUT /api/subperfiles/[id]:", error);
+    console.error("Error en PUT /api/billeteras/[id]:", error);
     return NextResponse.json(
-      { ok: false, error: "Error al actualizar subperfil." },
+      { ok: false, error: "Error al actualizar billetera." },
       { status: 500 }
     );
   }
@@ -59,23 +59,23 @@ export async function DELETE(
 
     const { perfilActual } = await obtenerPerfilActivo();
     await db
-      .delete(subperfiles)
+      .delete(billeteras)
       .where(
-        and(eq(subperfiles.id, subId), eq(subperfiles.perfil_id, perfilActual.id))
+        and(eq(billeteras.id, subId), eq(billeteras.perfil_id, perfilActual.id))
       );
 
     const response = NextResponse.json({
       ok: true,
-      mensaje: "Subperfil eliminado.",
+      mensaje: "Billetera eliminada.",
     });
-    if (Number(request.cookies.get(SUBPERFIL_COOKIE_NAME)?.value) === subId) {
-      response.cookies.delete(SUBPERFIL_COOKIE_NAME);
+    if (Number(request.cookies.get(BILLETERA_COOKIE_NAME)?.value) === subId) {
+      response.cookies.delete(BILLETERA_COOKIE_NAME);
     }
     return response;
   } catch (error) {
-    console.error("Error en DELETE /api/subperfiles/[id]:", error);
+    console.error("Error en DELETE /api/billeteras/[id]:", error);
     return NextResponse.json(
-      { ok: false, error: "Error al eliminar subperfil." },
+      { ok: false, error: "Error al eliminar billetera." },
       { status: 500 }
     );
   }

@@ -4,14 +4,14 @@ import AppIcon from "@/components/AppIcon";
 import CustomSelect, { type CustomSelectOption } from "@/components/CustomSelect";
 import EditableText from "@/components/EditableText";
 import { obtenerMonedaInfo } from "@/lib/monedas";
-import type { PerfilDTO, SubperfilDTO, TextosUI } from "@/types";
+import type { PerfilDTO, BilleteraDTO, TextosUI } from "@/types";
 
 interface TopbarProps {
   perfiles: PerfilDTO[];
   perfilActual: PerfilDTO;
-  subperfiles: SubperfilDTO[];
-  subperfilActivoId: number | null;
-  modoCombo: "perfiles" | "subperfiles";
+  billeteras: BilleteraDTO[];
+  billeteraActivaId: number | null;
+  modoCombo: "perfiles" | "billeteras";
   modalPerfilesAbierto: boolean;
   cantidadPapelera: number;
   cantidadPendientes: number;
@@ -27,7 +27,7 @@ interface TopbarProps {
   onTogglePaletaSobria: () => void;
   onBloquearPin: () => void;
   onCambiarPerfil: (perfilId: number) => void;
-  onCambiarSubperfil: (subperfilId: number | null) => void;
+  onCambiarBilletera: (billeteraId: number | null) => void;
   onClicIconoCombo: () => void;
   onContextMenuIconoCombo: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onAbrirCategorias: () => void;
@@ -40,8 +40,8 @@ interface TopbarProps {
 export default function Topbar({
   perfiles,
   perfilActual,
-  subperfiles,
-  subperfilActivoId,
+  billeteras,
+  billeteraActivaId,
   modoCombo,
   modalPerfilesAbierto,
   cantidadPapelera,
@@ -58,7 +58,7 @@ export default function Topbar({
   onTogglePaletaSobria,
   onBloquearPin,
   onCambiarPerfil,
-  onCambiarSubperfil,
+  onCambiarBilletera,
   onClicIconoCombo,
   onContextMenuIconoCombo,
   onAbrirCategorias,
@@ -68,18 +68,17 @@ export default function Topbar({
   onResetInicio,
 }: TopbarProps) {
   const monedaInfo = obtenerMonedaInfo(perfilActual.moneda);
-  const mostrarSub = modoCombo === "subperfiles" && subperfiles.length > 0;
-
+  const mostrarBil = modoCombo === "billeteras" && billeteras.length > 0;
   const opcionesPerfiles = perfiles.map((p) => {
     const m = obtenerMonedaInfo(p.moneda);
     return { value: String(p.id), label: p.nombre, hint: `${m.codigo} ${m.simbolo}` };
   });
 
-  const opcionesSub: CustomSelectOption[] = [
-    ...subperfiles.map((s) => ({
-      value: String(s.id),
-      label: `${s.icono} ${s.nombre}`,
-      hint: `[${s.atajo}]`,
+  const opcionesBil: CustomSelectOption[] = [
+    ...billeteras.map((b) => ({
+      value: String(b.id),
+      label: `${b.icono} ${b.nombre}`,
+      hint: `[${b.atajo}]`,
     })),
     {
       value: "__TODOS__",
@@ -111,42 +110,31 @@ export default function Topbar({
               onClick={onClicIconoCombo}
               onContextMenu={onContextMenuIconoCombo}
               className="profile-gear-btn"
-              title="Clic izquierdo: abrir modal · Clic derecho: alternar Perfiles / Subperfiles"
-              aria-label="Administrar perfiles y subperfiles"
+              title="Clic izquierdo: abrir modal · Clic derecho: alternar Perfiles / Billeteras"
+              aria-label="Administrar perfiles y billeteras"
             >
-              <AppIcon name={mostrarSub ? "subperfil" : "perfilEngranaje"} size={17} />
+              <AppIcon name={mostrarBil ? "billetera" : "perfilEngranaje"} size={17} />
             </button>
             <CustomSelect
-              ariaLabel={mostrarSub ? "Seleccionar subperfil" : "Seleccionar perfil"}
+              ariaLabel={mostrarBil ? "Seleccionar billetera" : "Seleccionar perfil"}
               className="compact"
               triggerClassName="profile-trigger"
               placeholder="Seleccionar"
               value={
-                mostrarSub
-                  ? subperfilActivoId
-                    ? String(subperfilActivoId)
+                mostrarBil
+                  ? billeteraActivaId
+                    ? String(billeteraActivaId)
                     : "__TODOS__"
                   : String(perfilActual.id)
               }
-              options={mostrarSub ? opcionesSub : opcionesPerfiles}
+              options={mostrarBil ? opcionesBil : opcionesPerfiles}
               onChange={(val) =>
-                mostrarSub
-                  ? onCambiarSubperfil(val === "__TODOS__" ? null : Number(val))
+                mostrarBil
+                  ? onCambiarBilletera(val === "__TODOS__" ? null : Number(val))
                   : onCambiarPerfil(Number(val))
               }
             />
-          </div>
-
-          {subperfiles.length > 0 && (
-            <button
-              type="button"
-              onClick={() => onCambiarSubperfil(subperfilActivoId === null ? subperfiles[0].id : null)}
-              className={`btn btn-sm topbar-todos-btn ${subperfilActivoId === null ? "is-active" : ""}`}
-              title="Ver todos los subperfiles juntos"
-            >
-              Todos
-            </button>
-          )}
+          </div>          
 
           {mostrarBotonPaletaTopbar && (
             <button

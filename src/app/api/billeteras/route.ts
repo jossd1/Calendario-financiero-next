@@ -1,16 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { and, count, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { subperfiles, transacciones } from "@/db/schema";
+import { billeteras, transacciones } from "@/db/schema";
 import { obtenerPerfilActivo } from "@/lib/perfil";
-import { SUBPERFIL_COOKIE_NAME } from "@/lib/subperfiles";
+import { BILLETERA_COOKIE_NAME } from "@/lib/billeteras";
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
 
     if (body.action === "seleccionar") {
-      const subId = body.subperfil_id === null ? null : Number(body.subperfil_id);
+      const bilId = body.billetera_id === null ? null : Number(body.billetera_id);
       const response = NextResponse.json({ ok: true });
       const cookieOpts = {
         httpOnly: true,
@@ -19,10 +19,10 @@ export async function POST(request: NextRequest) {
         maxAge: 60 * 60 * 24 * 365,
       };
 
-      if (subId === null || !Number.isInteger(subId) || subId <= 0) {
-        response.cookies.set(SUBPERFIL_COOKIE_NAME, "todos", cookieOpts);
+      if (bilId === null || !Number.isInteger(bilId) || bilId <= 0) {
+        response.cookies.set(BILLETERA_COOKIE_NAME, "todos", cookieOpts);
       } else {
-        response.cookies.set(SUBPERFIL_COOKIE_NAME, String(subId), cookieOpts);
+        response.cookies.set(BILLETERA_COOKIE_NAME, String(bilId), cookieOpts);
       }
       return response;
     }
@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
 
     if (!nombre) {
       return NextResponse.json(
-        { ok: false, error: "El nombre del subperfil es obligatorio." },
+        { ok: false, error: "El nombre de la billetera es obligatorio." },
         { status: 400 }
       );
     }
@@ -42,8 +42,8 @@ export async function POST(request: NextRequest) {
     const { perfilActual } = await obtenerPerfilActivo();
     const [{ total }] = await db
       .select({ total: count() })
-      .from(subperfiles)
-      .where(eq(subperfiles.perfil_id, perfilActual.id));
+      .from(billeteras)
+      .where(eq(billeteras.perfil_id, perfilActual.id));
 
     if (Number(total) === 0) {
       const esNombrePrincipal = nombre.toLowerCase() === "principal";
@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
 
       const creado = await db.transaction(async (tx) => {
         const [principal] = await tx
-          .insert(subperfiles)
+          .insert(billeteras)
           .values({
             perfil_id: perfilActual.id,
             nombre: esNombrePrincipal ? nombre : "Principal",
@@ -63,11 +63,11 @@ export async function POST(request: NextRequest) {
 
         await tx
           .update(transacciones)
-          .set({ subperfil_id: principal.id })
+          .set({ billetera_id: principal.id })
           .where(
             and(
               eq(transacciones.perfil_id, perfilActual.id),
-              isNull(transacciones.subperfil_id)
+              isNull(transacciones.billetera_id)
             )
           );
 
@@ -75,8 +75,8 @@ export async function POST(request: NextRequest) {
           return principal;
         }
 
-        const [nuevoSub] = await tx
-          .insert(subperfiles)
+        const [nuevaBil] = await tx
+          .insert(billeteras)
           .values({
             perfil_id: perfilActual.id,
             nombre,
@@ -86,14 +86,14 @@ export async function POST(request: NextRequest) {
           })
           .returning();
 
-        return nuevoSub;
+        return nuevaBil;
       });
 
       const response = NextResponse.json({
         ok: true,
-        mensaje: `Subperfil '${creado.nombre}' [${creado.atajo}] creado junto a 'Principal'.`,
+        mensaje: `Billetera '${creado.nombre}' [${creado.atajo}] creada junto a 'Principal'.`,
       });
-      response.cookies.set(SUBPERFIL_COOKIE_NAME, String(creado.id), {
+      response.cookies.set(BILLETERA_COOKIE_NAME, String(creado.id), {
         httpOnly: true,
         sameSite: "lax",
         path: "/",
@@ -103,7 +103,7 @@ export async function POST(request: NextRequest) {
     }
 
     await db
-      .insert(subperfiles)
+      .insert(billeteras)
       .values({
         perfil_id: perfilActual.id,
         nombre,
@@ -112,18 +112,18 @@ export async function POST(request: NextRequest) {
         orden: Number(total),
       })
       .onConflictDoUpdate({
-        target: [subperfiles.perfil_id, subperfiles.nombre],
+        target: [billeteras.perfil_id, billeteras.nombre],
         set: { atajo, icono },
       });
 
     return NextResponse.json({
       ok: true,
-      mensaje: `Subperfil '${nombre}' [${atajo}] guardado.`,
+      mensaje: `Billetera '${nombre}' [${atajo}] guardada.`,
     });
   } catch (error) {
-    console.error("Error en POST /api/subperfiles:", error);
+    console.error("Error en POST /api/billeteras:", error);
     return NextResponse.json(
-      { ok: false, error: "Error al gestionar subperfil." },
+      { ok: false, error: "Error al gestionar billetera." },
       { status: 500 }
     );
   }
@@ -141,12 +141,12 @@ export async function PATCH(request: NextRequest) {
     await db.transaction(async (tx) => {
       for (let idx = 0; idx < ordenIds.length; idx++) {
         await tx
-          .update(subperfiles)
+          .update(billeteras)
           .set({ orden: idx })
           .where(
             and(
-              eq(subperfiles.id, ordenIds[idx]),
-              eq(subperfiles.perfil_id, perfilActual.id)
+              eq(billeteras.id, ordenIds[idx]),
+              eq(billeteras.perfil_id, perfilActual.id)
             )
           );
       }
@@ -154,9 +154,9 @@ export async function PATCH(request: NextRequest) {
 
     return NextResponse.json({ ok: true });
   } catch (error) {
-    console.error("Error en PATCH /api/subperfiles:", error);
+    console.error("Error en PATCH /api/billeteras:", error);
     return NextResponse.json(
-      { ok: false, error: "No se pudo reordenar los subperfiles." },
+      { ok: false, error: "No se pudo reordenar las billeteras." },
       { status: 500 }
     );
   }

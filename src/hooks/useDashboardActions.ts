@@ -74,15 +74,15 @@ export function useDashboardActions(params: UseDashboardActionsParams) {
     [estado.perfiles, estado.perfil_actual.id, handleCambiarPerfil]
   );
 
-  const handleCambiarSubperfil = useCallback(
-    async (subperfilId: number | null) => {
+  const handleCambiarBilletera = useCallback(
+    async (billeteraId: number | null) => {
       try {
-        const res = await fetch("/api/subperfiles", {
+        const res = await fetch("/api/billeteras", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             action: "seleccionar",
-            subperfil_id: subperfilId,
+            billetera_id: billeteraId,
           }),
         });
         const data = await res.json();
@@ -90,7 +90,7 @@ export function useDashboardActions(params: UseDashboardActionsParams) {
           await refrescarEstado();
         }
       } catch {
-        notificar("error", "No se pudo cambiar de subperfil.");
+        notificar("error", "No se pudo cambiar de billetera.");
       }
     },
     [notificar, refrescarEstado]
@@ -182,7 +182,7 @@ export function useDashboardActions(params: UseDashboardActionsParams) {
   return {
     handleCambiarPerfil,
     handleRotarPerfil,
-    handleCambiarSubperfil,
+    handleCambiarBilletera,
     handleEliminarTx,
     handleResetInicio,
     verificarAlertaTope,

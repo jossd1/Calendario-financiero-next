@@ -17,7 +17,7 @@ export async function compilarDatosGenerales(
   perfilId: number,
   monedaPerfil: string,
   consolidado: boolean,
-  subperfilId: number | null = null
+  billeteraId: number | null = null
 ): Promise<DatosGeneralDTO> {
   const moneda = obtenerMonedaInfo(monedaPerfil).codigo;
   let perfilIdsIncluidos = [perfilId];
@@ -37,10 +37,10 @@ export async function compilarDatosGenerales(
 
   const condicionPerfil = consolidado
     ? inArray(transacciones.perfil_id, perfilIdsIncluidos)
-    : subperfilId
+    : billeteraId
     ? and(
         eq(transacciones.perfil_id, perfilId),
-        eq(transacciones.subperfil_id, subperfilId)
+        eq(transacciones.billetera_id, billeteraId)
       )
     : eq(transacciones.perfil_id, perfilId);
 

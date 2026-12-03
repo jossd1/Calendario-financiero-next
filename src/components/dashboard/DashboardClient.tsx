@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import FormularioRegistro from "@/components/FormularioRegistro";
 import KpiResumen from "@/components/KpiResumen";
@@ -17,6 +17,7 @@ import EditModeFloatingBar from "@/components/dashboard/EditModeFloatingBar";
 import FlashFloatingStack from "@/components/dashboard/FlashFloatingStack";
 import ToastContainer from "@/components/dashboard/ToastContainer";
 import { useDashboardActions } from "@/hooks/useDashboardActions";
+import { useDashboardHotkeys } from "@/hooks/useDashboardHotkeys";
 import { useDashboardState } from "@/hooks/useDashboardState";
 import { useEditModeTextos } from "@/hooks/useEditModeTextos";
 import type { DashboardEstadoDTO, TransaccionDTO } from "@/types";
@@ -42,15 +43,18 @@ export default function DashboardClient({
   const [modalAjustesAbierto, setModalAjustesAbierto] = useState(false);
   const [modalBuscadorAbierto, setModalBuscadorAbierto] = useState(false);
   const [txEditando, setTxEditando] = useState<TransaccionDTO | null>(null);
-  const [modoCombo, setModoCombo] = useState<"perfiles" | "subperfiles">("perfiles");
+  const [modoCombo, setModoCombo] = useState<"perfiles" | "billeteras">("perfiles");
   const [modoSimpleForm, setModoSimpleForm] = useState(true);
+  const [teclaPendiente, setTeclaPendiente] = useState<{ key: string; id: number } | null>(null);
 
+  const consumirTeclaPendiente = useCallback(() => setTeclaPendiente(null), []);
   const { estado } = ds;
   const moneda = estado.perfil_actual.moneda;
+  const enVistaTodos = estado.billeteras.length > 0 && estado.billetera_activa_id === null;
 
   useEffect(() => {
-    if (estado.subperfiles.length === 0) setModoCombo("perfiles");
-  }, [estado.subperfiles.length]);
+    if (estado.billeteras.length === 0) setModoCombo("perfiles");
+  }, [estado.billeteras.length]);
 
   const actions = useDashboardActions({
     estado,
@@ -67,18 +71,19 @@ export default function DashboardClient({
     refrescarEstado: ds.refrescarEstado,
   });
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setModalBuscadorAbierto((v) => !v);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  const algunModalAbierto =
+    modalCategoriasAbierto || modalPerfilesAbierto || modalPapeleraAbierto ||
+    modalProgramadosAbierto || modalAjustesAbierto || modalBuscadorAbierto ||
+    Boolean(txEditando) || ed.editModeTextos;
 
-  const enVistaTodos = estado.subperfiles.length > 0 && estado.subperfil_activo_id === null;
+  useDashboardHotkeys({
+    algunModalAbierto,
+    vista: estado.vista,
+    enVistaTodos,
+    onToggleBuscador: useCallback(() => setModalBuscadorAbierto((v) => !v), []),
+    onMoverDiaFlecha: ds.handleMoverDiaFlecha,
+    onTeclaDirecta: useCallback((key: string) => setTeclaPendiente({ key, id: Date.now() }), []),
+  });
 
   return (
     <div
@@ -87,15 +92,17 @@ export default function DashboardClient({
           ed.editModeTextos ? "app-edit-mode-frame" : "",
           estado.ajustes.densidad === "compacta" ? "density-compact" : "",
           estado.ajustes.paletaSobria ? "theme-sobrio" : "",
-          enVistaTodos ? "is-subperfil-todos" : "",
-        ]
-          .filter(Boolean)
-          .join(" ") || undefined
+          enVistaTodos ? "is-billetera-todos" : "",
+        ].filter(Boolean).join(" ") || undefined
       }
     >
       <Topbar
         perfiles={estado.perfiles}
         perfilActual={estado.perfil_actual}
+        billeteras={estado.billeteras}
+        billeteraActivaId={estado.billetera_activa_id}
+        modoCombo={modoCombo}
+        modalPerfilesAbierto={modalPerfilesAbierto}
         cantidadPapelera={estado.papelera.length}
         cantidadPendientes={estado.pendientes_programados.length}
         programadosActivos={estado.ajustes.programadosActivos}
@@ -106,36 +113,18 @@ export default function DashboardClient({
         textos={estado.textos}
         editModeTextos={ed.editModeTextos}
         onGuardarTexto={ed.handleGuardarTexto}
-        onTogglePrivacidad={() =>
-          void ds.handleActualizarConfig({
-            modoPrivacidad: !estado.ajustes.modoPrivacidad,
-          })
-        }
-        onTogglePaletaSobria={() =>
-          void ds.handleActualizarConfig({
-            paletaSobria: !estado.ajustes.paletaSobria,
-          })
-        }
+        onTogglePrivacidad={() => void ds.handleActualizarConfig({ modoPrivacidad: !estado.ajustes.modoPrivacidad })}
+        onTogglePaletaSobria={() => void ds.handleActualizarConfig({ paletaSobria: !estado.ajustes.paletaSobria })}
         onBloquearPin={async () => {
-          await fetch("/api/auth/pin", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "bloquear" }),
-          });
+          await fetch("/api/auth/pin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "bloquear" }) });
           router.refresh();
         }}
         onCambiarPerfil={(id) => void actions.handleCambiarPerfil(id)}
-        subperfiles={estado.subperfiles}
-        subperfilActivoId={estado.subperfil_activo_id}
-        modoCombo={modoCombo}
-        modalPerfilesAbierto={modalPerfilesAbierto}
-        onCambiarSubperfil={(subId) => void actions.handleCambiarSubperfil(subId)}
+        onCambiarBilletera={(bilId) => void actions.handleCambiarBilletera(bilId)}
         onClicIconoCombo={() => setModalPerfilesAbierto((v) => !v)}
         onContextMenuIconoCombo={(e) => {
           e.preventDefault();
-          if (estado.subperfiles.length > 0) {
-            setModoCombo((m) => (m === "subperfiles" ? "perfiles" : "subperfiles"));
-          }
+          if (estado.billeteras.length > 0) setModoCombo((m) => (m === "billeteras" ? "perfiles" : "billeteras"));
         }}
         onAbrirCategorias={() => setModalCategoriasAbierto(true)}
         onAbrirPapelera={() => setModalPapeleraAbierto(true)}
@@ -217,10 +206,7 @@ export default function DashboardClient({
               onAbrirBuscadorMagico={() => setModalBuscadorAbierto(true)}
               onClicDia={(f) => void ds.handleClicDia(f)}
               onClicMesAnual={(anio, mes) => void ds.handleClicMesAnual(anio, mes)}
-              onVolverAlMes={() => {
-                ds.setModoAnalisis("auto");
-                void ds.refrescarEstado({ vista: "mensual", analisisModo: "auto" });
-              }}
+              onVolverAlMes={() => { ds.setModoAnalisis("auto"); void ds.refrescarEstado({ vista: "mensual", analisisModo: "auto" }); }}
               onEditarTx={(tx) => setTxEditando(tx)}
               onEliminarTx={actions.handleEliminarTx}
             />
@@ -229,8 +215,8 @@ export default function DashboardClient({
               {!enVistaTodos && (
                 <FormularioRegistro
                   moneda={moneda}
-                  subperfiles={estado.subperfiles}
-                  subperfilId={ds.subperfilRegistroId}
+                  billeteras={estado.billeteras}
+                  billeteraId={ds.billeteraRegistroId}
                   categoriasEgreso={estado.categorias_egreso}
                   categoriasIngreso={estado.categorias_ingreso}
                   categoriaPredeterminada={estado.ajustes.categoriaPredeterminada}
@@ -239,27 +225,26 @@ export default function DashboardClient({
                   fechaSeleccionada={ds.diaSeleccionado}
                   hoyIso={estado.hoy_iso}
                   focusPing={ds.focusPing}
+                  teclaPendiente={teclaPendiente}
                   textos={estado.textos}
                   editModeTextos={ed.editModeTextos}
+                  onConsumirTeclaPendiente={consumirTeclaPendiente}
                   onGuardarTexto={ed.handleGuardarTexto}
                   onCambiarFechaSeleccionada={ds.setDiaSeleccionado}
                   onMoverDiaFlecha={ds.handleMoverDiaFlecha}
-                  onRotarSubperfil={(delta) => {
-                    if (estado.subperfiles.length === 0) return;
-                    const idx = estado.subperfiles.findIndex((s) => s.id === ds.subperfilRegistroId);
-                    const next = estado.subperfiles[(Math.max(0, idx) + delta + estado.subperfiles.length) % estado.subperfiles.length];
-                    ds.setSubperfilRegistroId(next.id);
-                    setModoCombo("subperfiles");
-                    void actions.handleCambiarSubperfil(next.id);
+                  onRotarBilletera={(delta) => {
+                    if (estado.billeteras.length === 0) return;
+                    const idx = estado.billeteras.findIndex((b) => b.id === ds.billeteraRegistroId);
+                    const next = estado.billeteras[(Math.max(0, idx) + delta + estado.billeteras.length) % estado.billeteras.length];
+                    ds.setBilleteraRegistroId(next.id);
+                    setModoCombo("billeteras");
+                    void actions.handleCambiarBilletera(next.id);
                     ds.lanzarToastSutil(`${next.icono} ${next.nombre} · Perfil: ${estado.perfil_actual.nombre}`);
                   }}
                   onModoSimpleChange={setModoSimpleForm}
                   onRegistrarExito={async (fechaTx) => {
                     ds.setDiaSeleccionado(fechaTx);
-                    const nuevoEstado = await ds.refrescarEstado({
-                      vista: estado.vista,
-                      fecha: fechaTx,
-                    });
+                    const nuevoEstado = await ds.refrescarEstado({ vista: estado.vista, fecha: fechaTx });
                     actions.verificarAlertaTope(nuevoEstado, fechaTx);
                   }}
                   onNotificar={ds.notificar}
@@ -273,6 +258,7 @@ export default function DashboardClient({
                   movimientosPeriodo={estado.movimientos_periodo}
                   categorias={estado.categorias}
                   moneda={moneda}
+                  alturaCompleta={enVistaTodos}
                   expandido={modoSimpleForm || enVistaTodos}
                   modoPrivacidad={estado.ajustes.modoPrivacidad}
                   onEditarTx={(tx) => setTxEditando(tx)}
@@ -300,25 +286,11 @@ export default function DashboardClient({
           onAplicarManual={async (desde, hasta, tipo) => {
             const dMin = desde <= hasta ? desde : hasta;
             const dMax = desde <= hasta ? hasta : desde;
-            ds.setPrimerToque(null);
-            ds.setModoAnalisis("manual");
-            ds.setManualDesde(dMin);
-            ds.setManualHasta(dMax);
-            ds.setManualTipo(tipo);
-            ds.setRangoDesde(dMin);
-            ds.setRangoHasta(dMax);
-            await ds.refrescarEstado({
-              analisisModo: "manual",
-              analisisDesde: dMin,
-              analisisHasta: dMax,
-              analisisTipo: tipo,
-            });
+            ds.setPrimerToque(null); ds.setModoAnalisis("manual"); ds.setManualDesde(dMin); ds.setManualHasta(dMax); ds.setManualTipo(tipo); ds.setRangoDesde(dMin); ds.setRangoHasta(dMax);
+            await ds.refrescarEstado({ analisisModo: "manual", analisisDesde: dMin, analisisHasta: dMax, analisisTipo: tipo });
           }}
           onResetearAutomatico={async () => {
-            ds.setPrimerToque(null);
-            ds.setModoAnalisis("auto");
-            ds.setRangoDesde(null);
-            ds.setRangoHasta(null);
+            ds.setPrimerToque(null); ds.setModoAnalisis("auto"); ds.setRangoDesde(null); ds.setRangoHasta(null);
             await ds.refrescarEstado({ analisisModo: "auto" });
           }}
         />
@@ -331,9 +303,7 @@ export default function DashboardClient({
             fechaRef={estado.fecha_ref}
             modoPresupuesto={estado.ajustes.modoPresupuesto}
             modoPrivacidad={estado.ajustes.modoPrivacidad}
-            onActualizado={async () => {
-              await ds.refrescarEstado();
-            }}
+            onActualizado={async () => { await ds.refrescarEstado(); }}
             onNotificar={ds.notificar}
           />
         )}
@@ -346,6 +316,7 @@ export default function DashboardClient({
           anioPeriodoActivo={estado.fecha_ref.slice(0, 4)}
           moneda={moneda}
           todasCategorias={estado.categorias}
+          billeteras={estado.billeteras}
           filtroMes={ds.historialMes}
           filtroAnio={ds.historialAnio}
           sinLimiteHistorial={estado.ajustes.sinLimiteHistorial}
@@ -359,16 +330,7 @@ export default function DashboardClient({
         />
       </main>
 
-      <EditModeFloatingBar
-        visible={ed.editModeTextos}
-        puedeDeshacer={ed.puedeDeshacer}
-        puedeRehacer={ed.puedeRehacer}
-        onDeshacer={ed.handleDeshacerTexto}
-        onRehacer={ed.handleRehacerTexto}
-        onRestablecer={ed.handleRestablecerTextos}
-        onSalir={() => ed.setEditModeTextos(false)}
-      />
-
+      <EditModeFloatingBar visible={ed.editModeTextos} puedeDeshacer={ed.puedeDeshacer} puedeRehacer={ed.puedeRehacer} onDeshacer={ed.handleDeshacerTexto} onRehacer={ed.handleRehacerTexto} onRestablecer={ed.handleRestablecerTextos} onSalir={() => ed.setEditModeTextos(false)} />
       <ToastContainer toasts={ds.bottomToasts} />
 
       <DashboardModales
@@ -385,11 +347,7 @@ export default function DashboardClient({
         onCerrarCategorias={() => setModalCategoriasAbierto(false)}
         onCerrarPerfiles={(modoFinal) => {
           setModalPerfilesAbierto(false);
-          if (modoFinal === "subperfiles" && estado.subperfiles.length > 0) {
-            setModoCombo("subperfiles");
-          } else {
-            setModoCombo("perfiles");
-          }
+          setModoCombo(modoFinal === "billeteras" && estado.billeteras.length > 0 ? "billeteras" : "perfiles");
         }}
         onCerrarPapelera={() => setModalPapeleraAbierto(false)}
         onCerrarProgramados={() => setModalProgramadosAbierto(false)}
@@ -400,12 +358,8 @@ export default function DashboardClient({
         onToggleEditModeTextos={() => ed.setEditModeTextos((v) => !v)}
         onRestablecerTextos={ed.handleRestablecerTextos}
         onActualizarConfig={ds.handleActualizarConfig}
-        onRefrescar={async () => {
-          await ds.refrescarEstado();
-        }}
-        onSaltoMagico={(fechaIso, vistaDestino) =>
-          void ds.handleSaltoMagico(fechaIso, vistaDestino)
-        }
+        onRefrescar={async () => { await ds.refrescarEstado(); }}
+        onSaltoMagico={(fechaIso, vistaDestino) => void ds.handleSaltoMagico(fechaIso, vistaDestino)}
         onNotificar={ds.notificar}
         onToastSutil={ds.lanzarToastSutil}
       />

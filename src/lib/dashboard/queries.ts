@@ -33,7 +33,7 @@ import {
 } from "@/lib/format";
 import { obtenerMonedaInfo } from "@/lib/monedas";
 import { obtenerCategoriasPerfil, obtenerPerfilActivo } from "@/lib/perfil";
-import { obtenerSubperfilesPerfil } from "@/lib/subperfiles";
+import { obtenerBilleterasPerfil } from "@/lib/billeteras";
 import type {
   ComparativaKpiDTO,
   DashboardEstadoDTO,
@@ -76,9 +76,9 @@ export async function compilarEstadoDashboard(
   const rawFechaRef = esFechaISOValida(params.fecha) ? params.fecha : hoyIso;
   const fechaRef = limitarFechaAnios(rawFechaRef, ajustes.limitarAniosCalendario);
   const { perfiles, perfilActual } = await obtenerPerfilActivo();
-  const { lista: subperfilesLista, subperfilActivoId } =
-    await obtenerSubperfilesPerfil(perfilActual.id);
-  const subperfilMap = new Map(subperfilesLista.map((s) => [s.id, s]));
+  const { lista: billeterasLista, billeteraActivaId } =
+    await obtenerBilleterasPerfil(perfilActual.id);
+  const billeteraMap = new Map(billeterasLista.map((s) => [s.id, s]));
   const moneda = obtenerMonedaInfo(perfilActual.moneda).codigo;
   const { todas, egresos, ingresos } = await obtenerCategoriasPerfil(
     perfilActual.id
@@ -113,8 +113,8 @@ export async function compilarEstadoDashboard(
     between(transacciones.fecha, inicioConsultaGrid, finConsultaGrid),
     gt(transacciones.monto, "0"),
   ];
-  if (subperfilActivoId) {
-    condGrid.push(eq(transacciones.subperfil_id, subperfilActivoId));
+  if (billeteraActivaId) {
+    condGrid.push(eq(transacciones.billetera_id, billeteraActivaId));
   }
 
   const filasGrid = await db
@@ -124,7 +124,7 @@ export async function compilarEstadoDashboard(
     .orderBy(desc(transacciones.fecha), desc(transacciones.id));
 
   const txGrid = filasGrid.map((r) =>
-    mapearTransaccion(r, moneda, subperfilMap)
+    mapearTransaccion(r, moneda, billeteraMap)
   );
   const txPeriodoTodos = txGrid.filter(
     (tx) => tx.fecha_iso >= inicio && tx.fecha_iso <= fin
@@ -160,8 +160,8 @@ export async function compilarEstadoDashboard(
       between(transacciones.fecha, prevInicio, prevFin),
       gt(transacciones.monto, "0"),
     ];
-    if (subperfilActivoId) {
-      condPrev.push(eq(transacciones.subperfil_id, subperfilActivoId));
+    if (billeteraActivaId) {
+      condPrev.push(eq(transacciones.billetera_id, billeteraActivaId));
     }
     const filasPrev = await db
       .select({ tipo: transacciones.tipo, monto: transacciones.monto })
@@ -201,7 +201,7 @@ export async function compilarEstadoDashboard(
           moneda,
           params.generalConsolidado === "1" &&
             ajustes.generalPermitirConsolidado,
-          subperfilActivoId
+          billeteraActivaId
         )
       : null;
 
@@ -245,8 +245,8 @@ export async function compilarEstadoDashboard(
       between(transacciones.fecha, analisisDesde, analisisHasta),
       gt(transacciones.monto, "0"),
     ];
-    if (subperfilActivoId) {
-      condicionesAnalisis.push(eq(transacciones.subperfil_id, subperfilActivoId));
+    if (billeteraActivaId) {
+      condicionesAnalisis.push(eq(transacciones.billetera_id, billeteraActivaId));
     }
     if (params.analisisTipo === "ingreso" || params.analisisTipo === "egreso") {
       condicionesAnalisis.push(eq(transacciones.tipo, params.analisisTipo));
@@ -258,7 +258,7 @@ export async function compilarEstadoDashboard(
       .where(and(...condicionesAnalisis))
       .orderBy(desc(transacciones.fecha), desc(transacciones.id));
     txParaAnalisis = filasAnalisis.map((r) =>
-      mapearTransaccion(r, moneda, subperfilMap)
+      mapearTransaccion(r, moneda, billeteraMap)
     );
   }
 
@@ -283,8 +283,8 @@ export async function compilarEstadoDashboard(
 
   const historial = await obtenerHistorialYPapelera({
     perfilId: perfilActual.id,
-    subperfilId: subperfilActivoId,
-    subperfilMap,
+    billeteraId: billeteraActivaId,
+    billeteraMap,
     moneda,
     inicio,
     fin,
@@ -300,8 +300,8 @@ export async function compilarEstadoDashboard(
   return {
     perfiles,
     perfil_actual: perfilActual,
-    subperfiles: subperfilesLista,
-    subperfil_activo_id: subperfilActivoId,
+    billeteras: billeterasLista,
+    billetera_activa_id: billeteraActivaId,
     vista,
     fecha_ref: fechaRef,
     fecha_anterior: fechaAnterior,

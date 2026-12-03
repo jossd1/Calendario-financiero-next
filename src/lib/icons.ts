@@ -4,9 +4,7 @@ export type AppIconName =
   | "categorias"
   | "papelera"
   | "revertir"
-  | "resumen"
-  | "subperfil"
-
+  | "billetera";
 
 export interface AppIconDef {
   src: string;
@@ -40,14 +38,9 @@ export const APP_ICONS: Record<AppIconName, AppIconDef> = {
     fallback: "♻️",
     alt: "Revertir",
   },
-  resumen: {
-    src: "/icons/resumen.svg",
-    fallback: "📋",
-    alt: "Resumen",
-  },
-  subperfil: {
-    src: "/icons/subperfiles.svg",
+  billetera: {
+    src: "/icons/billeteras.svg",
     fallback: "💳",
-    alt: "Subperfiles",
+    alt: "Billeteras",
   },
 };

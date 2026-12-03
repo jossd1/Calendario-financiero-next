@@ -25,7 +25,7 @@ export const AJUSTES_DEFECTO: AjustesAppConfig = {
   generalMostrarAnual: true,
   generalPermitirConsolidado: false,
   presupuestosActivos: false,
-  programadosActivos: true,
+  programadosActivos: false,
   modoPresupuesto: "base_mensual",
   sumarProgramadosEnKpi: false,
   authPinActivo: false,

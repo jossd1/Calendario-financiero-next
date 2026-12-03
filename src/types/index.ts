@@ -46,7 +46,7 @@ export interface PerfilDTO {
   creado_en: string;
 }
 
-export interface SubperfilDTO {
+export interface BilleteraDTO {
   id: number;
   perfil_id: number;
   nombre: string;
@@ -67,8 +67,8 @@ export interface CategoriaDTO {
 export interface TransaccionDTO {
   id: number;
   perfil_id: number;
-  subperfil_id: number | null;
-  subperfil_nombre: string | null;
+  billetera_id: number | null;
+  billetera_nombre: string | null;
   tipo: TipoMovimiento;
   monto: number;
   monto_fmt: string;
@@ -173,8 +173,8 @@ export interface AnalisisResultadoDTO {
 export interface DashboardEstadoDTO {
   perfiles: PerfilDTO[];
   perfil_actual: PerfilDTO;
-  subperfiles: SubperfilDTO[];
-  subperfil_activo_id: number | null;
+  billeteras: BilleteraDTO[];
+  billetera_activa_id: number | null;
   vista: VistaCalendario;
   fecha_ref: string;
   fecha_anterior: string;

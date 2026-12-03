@@ -5,8 +5,8 @@ import CustomSelect, { type CustomSelectOption } from "@/components/CustomSelect
 import { formatearFechaDMY } from "@/lib/format";
 import { formatoMoneda, obtenerMonedaInfo } from "@/lib/monedas";
 import type {
+  BilleteraDTO,
   CategoriaDTO,
-  SubperfilDTO,
   TipoMovimiento,
   TransaccionDTO,
 } from "@/types";
@@ -16,7 +16,7 @@ interface ModalEditarTxProps {
   moneda: string;
   categoriasEgreso: CategoriaDTO[];
   categoriasIngreso: CategoriaDTO[];
-  subperfiles: SubperfilDTO[];
+  billeteras: BilleteraDTO[];
   programadosActivos: boolean;
   onCerrar: () => void;
   onGuardado: (txActualizada: TransaccionDTO) => Promise<void>;
@@ -28,7 +28,7 @@ export default function ModalEditarTx({
   moneda,
   categoriasEgreso,
   categoriasIngreso,
-  subperfiles,
+  billeteras,
   programadosActivos,
   onCerrar,
   onGuardado,
@@ -37,7 +37,7 @@ export default function ModalEditarTx({
   const [tipo, setTipo] = useState<TipoMovimiento>("egreso");
   const [monto, setMonto] = useState("");
   const [categoria, setCategoria] = useState("");
-  const [subperfilId, setSubperfilId] = useState<string>("");
+  const [billeteraId, setBilleteraId] = useState<string>("");
   const [fecha, setFecha] = useState("");
   const [descripcion, setDescripcion] = useState("");
   const [estado, setEstado] = useState<"pagado" | "pendiente" | "programado">("pagado");
@@ -55,7 +55,7 @@ export default function ModalEditarTx({
     setTipo(tx.tipo);
     setMonto(tx.monto.toFixed(2));
     setCategoria(tx.categoria);
-    setSubperfilId(tx.subperfil_id ? String(tx.subperfil_id) : "");
+    setBilleteraId(tx.billetera_id ? String(tx.billetera_id) : "");
     setFecha(tx.fecha_iso);
     setDescripcion(tx.descripcion);
     setEstado(tx.estado ?? "pagado");
@@ -95,6 +95,7 @@ export default function ModalEditarTx({
     e.preventDefault();
     setGuardando(true);
     try {
+      const bilNum = billeteraId ? Number(billeteraId) : null;
       const res = await fetch(`/api/transacciones/${tx.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -102,7 +103,7 @@ export default function ModalEditarTx({
           tipo,
           monto,
           categoria,
-          subperfil_id: subperfilId ? Number(subperfilId) : null,
+          billetera_id: bilNum,
           fecha,
           descripcion,
           estado: programadosActivos ? estado : tx.estado,
@@ -114,6 +115,7 @@ export default function ModalEditarTx({
         return;
       }
       const montoNum = Number(String(monto).replace(",", "."));
+      const bilObj = bilNum ? billeteras.find((b) => b.id === bilNum) : undefined;
       onNotificar("success", data.mensaje ?? "Transacción actualizada.");
       await onGuardado({
         ...tx,
@@ -121,6 +123,8 @@ export default function ModalEditarTx({
         monto: montoNum,
         monto_fmt: formatoMoneda(montoNum, moneda),
         categoria,
+        billetera_id: bilNum,
+        billetera_nombre: bilObj ? `${bilObj.icono} ${bilObj.nombre}` : null,
         descripcion,
         fecha_iso: fecha,
         fecha_fmt: formatearFechaDMY(fecha),
@@ -149,22 +153,11 @@ export default function ModalEditarTx({
               <h3 id="tituloModalEditarTx" className="panel-title">
                 Editar Transacción #{tx.id}
               </h3>
-              <p
-                style={{
-                  fontSize: "0.8rem",
-                  color: "var(--text-secondary)",
-                  marginTop: "2px",
-                }}
-              >
+              <p style={{ fontSize: "0.8rem", color: "var(--text-secondary)", marginTop: "2px" }}>
                 Modifica los detalles del movimiento en {codigo} ({simbolo}).
               </p>
             </div>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={onCerrar}
-              aria-label="Cerrar modal"
-            >
+            <button type="button" className="btn btn-secondary btn-sm" onClick={onCerrar} aria-label="Cerrar modal">
               ✕
             </button>
           </div>
@@ -172,23 +165,11 @@ export default function ModalEditarTx({
           <form onSubmit={handleSubmit} className="form-stack">
             <div className="type-toggle-unified">
               <label className="type-radio">
-                <input
-                  type="radio"
-                  name="edit_tipo"
-                  value="ingreso"
-                  checked={tipo === "ingreso"}
-                  onChange={() => setTipo("ingreso")}
-                />
+                <input type="radio" name="edit_tipo" value="ingreso" checked={tipo === "ingreso"} onChange={() => setTipo("ingreso")} />
                 <span>Ingreso (+)</span>
               </label>
               <label className="type-radio">
-                <input
-                  type="radio"
-                  name="edit_tipo"
-                  value="egreso"
-                  checked={tipo === "egreso"}
-                  onChange={() => setTipo("egreso")}
-                />
+                <input type="radio" name="edit_tipo" value="egreso" checked={tipo === "egreso"} onChange={() => setTipo("egreso")} />
                 <span>Egreso (-)</span>
               </label>
             </div>
@@ -196,73 +177,42 @@ export default function ModalEditarTx({
             <div className="form-row-2col">
               <div className="form-field">
                 <label htmlFor="edit-monto">Monto ({simbolo})</label>
-                <input
-                  id="edit-monto"
-                  type="number"
-                  step="0.01"
-                  min="0.01"
-                  value={monto}
-                  onChange={(e) => setMonto(e.target.value)}
-                  className="input-control tabular-nums"
-                  required
-                />
+                <input id="edit-monto" type="number" step="0.01" min="0.01" value={monto} onChange={(e) => setMonto(e.target.value)} className="input-control tabular-nums" required />
               </div>
-
               <div className="form-field">
                 <label htmlFor="edit-fecha">Fecha</label>
-                <input
-                  id="edit-fecha"
-                  type="date"
-                  value={fecha}
-                  onChange={(e) => setFecha(e.target.value)}
-                  className="input-control tabular-nums"
-                  required
-                />
+                <input id="edit-fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} className="input-control tabular-nums" required />
               </div>
             </div>
 
             <div className="form-field">
               <label htmlFor="edit-categoria">Categoría</label>
-              <CustomSelect
-                id="edit-categoria"
-                ariaLabel="Categoría"
-                value={categoria}
-                options={opcionesCategorias}
-                onChange={setCategoria}
-              />
+              <CustomSelect id="edit-categoria" ariaLabel="Categoría" value={categoria} options={opcionesCategorias} onChange={setCategoria} />
             </div>
 
-            {subperfiles.length > 0 && (
+            {billeteras.length > 0 && (
               <div className="form-field">
-                <label htmlFor="edit-subperfil">Subperfil / Entorno</label>
+                <label htmlFor="edit-billetera">Billetera</label>
                 <CustomSelect
-                  id="edit-subperfil"
-                  ariaLabel="Subperfil"
-                  value={subperfilId}
+                  id="edit-billetera"
+                  ariaLabel="Billetera"
+                  value={billeteraId}
                   options={[
                     { value: "", label: "Sin asignar (General)" },
-                    ...subperfiles.map((s) => ({
-                      value: String(s.id),
-                      label: `${s.icono} ${s.nombre}`,
-                      hint: `[${s.atajo}]`,
+                    ...billeteras.map((b) => ({
+                      value: String(b.id),
+                      label: `${b.icono} ${b.nombre}`,
+                      hint: `[${b.atajo}]`,
                     })),
                   ]}
-                  onChange={setSubperfilId}
+                  onChange={setBilleteraId}
                 />
               </div>
             )}
 
             <div className="form-field">
               <label htmlFor="edit-descripcion">Descripción</label>
-              <input
-                id="edit-descripcion"
-                type="text"
-                maxLength={240}
-                value={descripcion}
-                onChange={(e) => setDescripcion(e.target.value)}
-                placeholder="Detalle..."
-                className="input-control"
-              />
+              <input id="edit-descripcion" type="text" maxLength={240} value={descripcion} onChange={(e) => setDescripcion(e.target.value)} placeholder="Detalle..." className="input-control" />
             </div>
 
             {programadosActivos && (
@@ -277,34 +227,14 @@ export default function ModalEditarTx({
                     { value: "pendiente", label: "Pendiente" },
                     { value: "programado", label: "Programado" },
                   ]}
-                  onChange={(val) =>
-                    setEstado(val as "pagado" | "pendiente" | "programado")
-                  }
+                  onChange={(val) => setEstado(val as "pagado" | "pendiente" | "programado")}
                 />
               </div>
             )}
 
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "flex-end",
-                gap: "12px",
-                marginTop: "6px",
-              }}
-            >
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={onCerrar}
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                disabled={guardando}
-                className="btn btn-primary"
-              >
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "12px", marginTop: "6px" }}>
+              <button type="button" className="btn btn-secondary" onClick={onCerrar}>Cancelar</button>
+              <button type="submit" disabled={guardando} className="btn btn-primary">
                 {guardando ? "Guardando..." : "Guardar Cambios"}
               </button>
             </div>

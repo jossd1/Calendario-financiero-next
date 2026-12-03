@@ -7,18 +7,12 @@ import CategoriaListaBox from "@/components/modales/CategoriaListaBox";
 import type { CategoriaDTO, TipoMovimiento } from "@/types";
 
 const PALETA_COLORES = [
-  "#3b82f6",
-  "#10b981",
-  "#f59e0b",
-  "#ec4899",
-  "#8b5cf6",
-  "#06b6d4",
-  "#84cc16",
-  "#f97316",
-  "#e11d48",
-  "#14b8a6",
-  "#a855f7",
-  "#eab308",
+  "#3b82f6", "#10b981", "#f59e0b", "#ec4899", "#8b5cf6", "#06b6d4",
+  "#84cc16", "#f97316", "#e11d48", "#14b8a6", "#a855f7", "#eab308",
+  "#6366f1", "#22c55e", "#ef4444", "#0ea5e9", "#d946ef", "#fb7185",
+  "#38bdf8", "#34d399", "#fbbf24", "#c084fc", "#f43f5e", "#2dd4bf",
+  "#818cf8", "#a3e635", "#fb923c", "#60a5fa", "#4ade80", "#f472b6",
+  "#2563eb", "#059669", "#d97706", "#7c3aed", "#0891b2", "#dc2626",
 ];
 
 function elegirColorAleatorio(usados: Set<string>): string {

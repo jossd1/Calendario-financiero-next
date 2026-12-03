@@ -40,8 +40,8 @@ export function useDashboardState(initialEstado: DashboardEstadoDTO) {
   );
   const [focusPing, setFocusPing] = useState<number>(0);
 
-  const [subperfilRegistroId, setSubperfilRegistroId] = useState<number | null>(
-    initialEstado.subperfil_activo_id ?? initialEstado.subperfiles[0]?.id ?? null
+  const [billeteraRegistroId, setBilleteraRegistroId] = useState<number | null>(
+    initialEstado.billetera_activa_id ?? initialEstado.billeteras[0]?.id ?? null
   );
 
   const [historialMes, setHistorialMes] = useState<string>("todos");
@@ -54,15 +54,15 @@ export function useDashboardState(initialEstado: DashboardEstadoDTO) {
   const [bottomToasts, setBottomToasts] = useState<BottomToast[]>([]);
 
   useEffect(() => {
-    if (estado.subperfil_activo_id) {
-      setSubperfilRegistroId(estado.subperfil_activo_id);
+    if (estado.billetera_activa_id) {
+      setBilleteraRegistroId(estado.billetera_activa_id);
       return;
     }
-    const existe = estado.subperfiles.some((s) => s.id === subperfilRegistroId);
+    const existe = estado.billeteras.some((b) => b.id === billeteraRegistroId);
     if (!existe) {
-      setSubperfilRegistroId(estado.subperfiles[0]?.id ?? null);
+      setBilleteraRegistroId(estado.billeteras[0]?.id ?? null);
     }
-  }, [estado.subperfil_activo_id, estado.subperfiles, subperfilRegistroId]);
+  }, [estado.billetera_activa_id, estado.billeteras, billeteraRegistroId]);
 
   const notificar = useCallback(
     (tipo: "success" | "error", texto: string) => {
@@ -210,18 +210,18 @@ export function useDashboardState(initialEstado: DashboardEstadoDTO) {
     [lanzarToastSutil, refrescarEstado]
   );
 
-  const rotarSubperfilRegistro = useCallback(
+  const rotarBilleteraRegistro = useCallback(
     (delta: number) => {
-      const lista = estado.subperfiles;
+      const lista = estado.billeteras;
       if (lista.length <= 1) return;
-      const idx = lista.findIndex((s) => s.id === subperfilRegistroId);
+      const idx = lista.findIndex((s) => s.id === billeteraRegistroId);
       const baseIdx = idx >= 0 ? idx : 0;
       const nextIdx = (baseIdx + delta + lista.length) % lista.length;
       const elegido = lista[nextIdx];
-      setSubperfilRegistroId(elegido.id);
-      lanzarToastSutil(`Subperfil: ${elegido.icono} ${elegido.nombre}`);
+      setBilleteraRegistroId(elegido.id);
+      lanzarToastSutil(`Billetera: ${elegido.icono} ${elegido.nombre}`);
     },
-    [estado.subperfiles, subperfilRegistroId, lanzarToastSutil]
+    [estado.billeteras, billeteraRegistroId, lanzarToastSutil]
   );
 
   const handleClicDia = async (fechaIso: string) => {
@@ -334,9 +334,9 @@ export function useDashboardState(initialEstado: DashboardEstadoDTO) {
     setDiaSeleccionado,
     focusPing,
     setFocusPing,
-    subperfilRegistroId,
-    setSubperfilRegistroId,
-    rotarSubperfilRegistro,
+    billeteraRegistroId,
+    setBilleteraRegistroId,
+    rotarBilleteraRegistro,
     ...rango,
     historialMes,
     setHistorialMes,

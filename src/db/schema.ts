@@ -26,8 +26,8 @@ export const perfiles = pgTable("perfiles", {
   creado_en: timestamp("creado_en").defaultNow(),
 });
 
-export const subperfiles = pgTable(
-  "subperfiles",
+export const billeteras = pgTable(
+  "billeteras",
   {
     id: serial("id").primaryKey(),
     perfil_id: integer("perfil_id")
@@ -39,8 +39,8 @@ export const subperfiles = pgTable(
     orden: integer("orden").notNull().default(0),
   },
   (table) => [
-    unique("subperfiles_perfil_id_nombre_key").on(table.perfil_id, table.nombre),
-    index("idx_subperf_perfil").on(table.perfil_id),
+    unique("billeteras_perfil_id_nombre_key").on(table.perfil_id, table.nombre),
+    index("idx_bill_perfil").on(table.perfil_id),
   ]
 );
 
@@ -70,7 +70,7 @@ export const transacciones = pgTable(
     perfil_id: integer("perfil_id")
       .notNull()
       .references(() => perfiles.id, { onDelete: "cascade" }),
-    subperfil_id: integer("subperfil_id").references(() => subperfiles.id, {
+    billetera_id: integer("billetera_id").references(() => billeteras.id, {
       onDelete: "set null",
     }),
     tipo: varchar("tipo", { length: 10 }).notNull(),

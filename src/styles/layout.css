@@ -72,7 +72,7 @@
   .page-container {
     max-width: 1400px;
     margin: 0 auto;
-    padding: 22px 24px 48px;
+    padding: 20px 24px 18px;
     display: flex;
     flex-direction: column;
     gap: 20px;
@@ -449,6 +449,7 @@
   }
 
   .day-movements-scroll.is-expanded { max-height: 440px; }
+  .day-movements-scroll.is-full-sidebar { max-height: 620px; }
   .ver-mes-day-divider { background-color: rgba(255, 255, 255, 0.025); border-top: 1px solid var(--border-strong); }
   .ver-mes-day-tag { font-size: 0.76rem; font-weight: 700; color: var(--text-primary); letter-spacing: 0.02em; }
 }

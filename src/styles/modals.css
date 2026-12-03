@@ -279,7 +279,7 @@
   }
   .modal-edit-card-title { font-size: 0.78rem; color: var(--neutral-color); }
   .modal-edit-card-actions { display: flex; justify-content: flex-end; gap: 8px; }
-  .modal-subperfil-empty {
+  .modal-billetera-empty {
     flex: 1;
     border-radius: 12px;
     background: rgba(148, 163, 184, 0.08);
@@ -294,7 +294,7 @@
     color: var(--text-secondary);
     font-size: 0.9rem;
   }
-  .modal-subperfil-empty-hint {
+  .modal-billetera-empty-hint {
     margin: auto;
     max-width: 420px;
     text-align: center;

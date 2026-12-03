@@ -309,6 +309,14 @@
     accent-color: #a855f7;
     cursor: pointer;
   }
+
+  .crypto-date-pill { font-size: 0.74rem; color: var(--text-muted); background: rgba(255, 255, 255, 0.04); padding: 2px 8px; border-radius: 6px; }
+  .crypto-canvas-wrap { user-select: none; }
+  .crypto-canvas-wrap.can-pan { cursor: grab; }
+  .crypto-canvas-wrap.is-dragging { cursor: grabbing; }
+  .crypto-nav-btn { background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-hairline); color: var(--text-secondary); border-radius: 6px; padding: 2px 7px; font-size: 0.7rem; cursor: pointer; }
+  .crypto-nav-btn:hover { color: var(--text-primary); border-color: var(--border-strong); }
+
 }
 
 @keyframes magicPopIn {

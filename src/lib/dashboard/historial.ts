@@ -8,25 +8,25 @@ import {
   formatearHoraLima,
 } from "@/lib/format";
 import { formatoMoneda } from "@/lib/monedas";
-import type { SubperfilDTO, TransaccionDTO } from "@/types";
+import type { BilleteraDTO, TransaccionDTO } from "@/types";
 
 export function mapearTransaccion(
   row: typeof transacciones.$inferSelect,
   moneda = "PEN",
-  subperfilMap?: Map<number, SubperfilDTO>
+  billeteraMap?: Map<number, BilleteraDTO>
 ): TransaccionDTO {
   const monto = Number(row.monto);
   const fechaIso = String(row.fecha);
-  const sub =
-    row.subperfil_id && subperfilMap
-      ? subperfilMap.get(row.subperfil_id)
+  const bil =
+    row.billetera_id && billeteraMap
+      ? billeteraMap.get(row.billetera_id)
       : undefined;
 
   return {
     id: row.id,
     perfil_id: row.perfil_id,
-    subperfil_id: row.subperfil_id ?? null,
-    subperfil_nombre: sub ? `${sub.icono} ${sub.nombre}` : null,
+    billetera_id: row.billetera_id ?? null,
+    billetera_nombre: bil ? `${bil.icono} ${bil.nombre}` : null,
     tipo: row.tipo === "ingreso" ? "ingreso" : "egreso",
     monto,
     monto_fmt: formatoMoneda(monto, moneda),
@@ -45,8 +45,8 @@ export function mapearTransaccion(
 
 export async function obtenerHistorialYPapelera(params: {
   perfilId: number;
-  subperfilId?: number | null;
-  subperfilMap: Map<number, SubperfilDTO>;
+  billeteraId?: number | null;
+  billeteraMap: Map<number, BilleteraDTO>;
   moneda?: string;
   inicio: string;
   fin: string;
@@ -83,8 +83,8 @@ export async function obtenerHistorialYPapelera(params: {
     gt(transacciones.monto, "0"),
   ];
 
-  if (params.subperfilId) {
-    condicionesHistorial.push(eq(transacciones.subperfil_id, params.subperfilId));
+  if (params.billeteraId) {
+    condicionesHistorial.push(eq(transacciones.billetera_id, params.billeteraId));
   }
   if (params.categoria && params.categoria !== "todas") {
     condicionesHistorial.push(eq(transacciones.categoria, params.categoria));
@@ -142,13 +142,13 @@ export async function obtenerHistorialYPapelera(params: {
   return {
     transacciones_historial: filasHistorial
       .slice(0, limiteBase)
-      .map((r) => mapearTransaccion(r, moneda, params.subperfilMap)),
+      .map((r) => mapearTransaccion(r, moneda, params.billeteraMap)),
     hay_mas_historial: filasHistorial.length > limiteBase,
     papelera: filasPapelera.map((r) =>
-      mapearTransaccion(r, moneda, params.subperfilMap)
+      mapearTransaccion(r, moneda, params.billeteraMap)
     ),
     pendientes_programados: filasPendientes.map((r) =>
-      mapearTransaccion(r, moneda, params.subperfilMap)
+      mapearTransaccion(r, moneda, params.billeteraMap)
     ),
   };
 }

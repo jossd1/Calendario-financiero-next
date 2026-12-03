@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS perfiles (
     creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE IF NOT EXISTS subperfiles (
+CREATE TABLE IF NOT EXISTS billeteras (
     id SERIAL PRIMARY KEY,
     perfil_id INTEGER NOT NULL REFERENCES perfiles(id) ON DELETE CASCADE,
     nombre VARCHAR(40) NOT NULL,
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS categorias (
 CREATE TABLE IF NOT EXISTS transacciones (
     id SERIAL PRIMARY KEY,
     perfil_id INTEGER NOT NULL REFERENCES perfiles(id) ON DELETE CASCADE,
-    subperfil_id INTEGER REFERENCES subperfiles(id) ON DELETE SET NULL,
+    billetera_id INTEGER REFERENCES billeteras(id) ON DELETE SET NULL,
     tipo VARCHAR(10) NOT NULL CHECK (tipo IN ('ingreso', 'egreso')),
     monto NUMERIC(12, 2) NOT NULL CHECK (monto >= 0),
     categoria VARCHAR(60) NOT NULL,
@@ -59,12 +59,12 @@ CREATE TABLE IF NOT EXISTS ajustes_app (
 );
 
 ALTER TABLE perfiles ADD COLUMN IF NOT EXISTS orden INTEGER NOT NULL DEFAULT 0;
-ALTER TABLE transacciones ADD COLUMN IF NOT EXISTS subperfil_id INTEGER REFERENCES subperfiles(id) ON DELETE SET NULL;
+ALTER TABLE transacciones ADD COLUMN IF NOT EXISTS billetera_id INTEGER REFERENCES billeteras(id) ON DELETE SET NULL;
 ALTER TABLE transacciones ADD COLUMN IF NOT EXISTS eliminado BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE transacciones ADD COLUMN IF NOT EXISTS estado VARCHAR(15) NOT NULL DEFAULT 'pagado';
 ALTER TABLE categorias ADD COLUMN IF NOT EXISTS color VARCHAR(20) NOT NULL DEFAULT '#3b82f6';
 
-CREATE INDEX IF NOT EXISTS idx_subperf_perfil ON subperfiles(perfil_id);
+CREATE INDEX IF NOT EXISTS idx_bill_perfil ON billeteras(perfil_id);
 CREATE INDEX IF NOT EXISTS idx_tx_perfil_fecha ON transacciones(perfil_id, fecha);
 CREATE INDEX IF NOT EXISTS idx_tx_perfil_eliminado ON transacciones(perfil_id, eliminado);
 CREATE INDEX IF NOT EXISTS idx_cat_perfil ON categorias(perfil_id);

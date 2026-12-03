@@ -1,6 +1,6 @@
 "use client";
 
-import type { SubperfilDTO, VistaCalendario } from "@/types";
+import type { BilleteraDTO, VistaCalendario } from "@/types";
 
 interface WorkspaceToolbarProps {
   vista: VistaCalendario;

@@ -31,13 +31,13 @@ export async function PUT(
         : "pagado";
     const montoRaw = String(body.monto ?? "0").replace(",", ".");
     const montoNum = Number(montoRaw);
-    const rawSubId =
-      body.subperfil_id === null || body.subperfil_id === undefined
+    const rawBilId =
+      body.billetera_id === null || body.billetera_id === undefined
         ? null
-        : Number(body.subperfil_id);
-    const subperfilId =
-      rawSubId !== null && Number.isInteger(rawSubId) && rawSubId > 0
-        ? rawSubId
+        : Number(body.billetera_id);
+    const billeteraId =
+      rawBilId !== null && Number.isInteger(rawBilId) && rawBilId > 0
+        ? rawBilId
         : null;
 
     if (
@@ -60,7 +60,7 @@ export async function PUT(
       .set({
         tipo,
         estado,
-        subperfil_id: subperfilId,
+        billetera_id: billeteraId,
         monto: montoNum.toFixed(2),
         categoria,
         descripcion,

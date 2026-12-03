@@ -1,17 +1,17 @@
-import type { CategoriaDTO, SubperfilDTO } from "@/types";
+import type { BilleteraDTO, CategoriaDTO } from "@/types";
 
 export interface ResultadoAtajo {
   monto: string | null;
   sufijo: string;
   cat: CategoriaDTO | null;
-  subperfil: SubperfilDTO | null;
-  subperfilInvalido: string | null;
+  billetera: BilleteraDTO | null;
+  billeteraInvalida: string | null;
 }
 
 export function analizarEntradaMonto(
   montoTexto: string,
   todasCategorias: CategoriaDTO[],
-  subperfiles: SubperfilDTO[] = []
+  billeteras: BilleteraDTO[] = []
 ): ResultadoAtajo | null {
   const texto = montoTexto.trim();
   if (!texto) return null;
@@ -23,44 +23,44 @@ export function analizarEntradaMonto(
         ) ?? null
       : null;
 
-  const buscarSub = (tok: string) =>
+  const buscarBilletera = (tok: string) =>
     tok
-      ? subperfiles.find(
-          (s) => Boolean(s.atajo) && s.atajo.trim().toLowerCase() === tok
+      ? billeteras.find(
+          (b) => Boolean(b.atajo) && b.atajo.trim().toLowerCase() === tok
         ) ?? null
       : null;
 
-  // Opción A: [monto][cat][espacio][atajo subperfil (letra o número)]
+  // Opción A: [monto][cat][espacio][atajo billetera (letra o número)]
   const mEspacioFin = texto.match(
     /^(\d+(?:[.,]\d{1,2})?)\s*([a-zA-Z]*)\s+([a-zA-Z0-9]+)$/
   );
   if (mEspacioFin) {
     const monto = mEspacioFin[1].replace(",", ".");
     const sufijo = (mEspacioFin[2] ?? "").trim().toLowerCase();
-    const subTok = mEspacioFin[3].toLowerCase();
-    const sub = buscarSub(subTok);
+    const bilTok = mEspacioFin[3].toLowerCase();
+    const bil = buscarBilletera(bilTok);
     return {
       monto,
       sufijo,
       cat: buscarCat(sufijo),
-      subperfil: sub,
-      subperfilInvalido: sub ? null : subTok,
+      billetera: bil,
+      billeteraInvalida: bil ? null : bilTok,
     };
   }
 
-  // Opción B: [solo letra prefijo subperfil][monto][cat]
+  // Opción B: [solo letra prefijo billetera][monto][cat]
   const mPrefijoLetra = texto.match(/^([a-zA-Z]+)(\d+(?:[.,]\d{1,2})?)\s*(.*)$/);
   if (mPrefijoLetra) {
     const pref = mPrefijoLetra[1].toLowerCase();
     const monto = mPrefijoLetra[2].replace(",", ".");
     const sufijo = (mPrefijoLetra[3] ?? "").trim().toLowerCase();
-    const sub = buscarSub(pref);
+    const bil = buscarBilletera(pref);
     return {
       monto,
       sufijo,
       cat: buscarCat(sufijo),
-      subperfil: sub,
-      subperfilInvalido: sub ? null : pref,
+      billetera: bil,
+      billeteraInvalida: bil ? null : pref,
     };
   }
 
@@ -71,8 +71,8 @@ export function analizarEntradaMonto(
       monto: null,
       sufijo: texto.toLowerCase(),
       cat: null,
-      subperfil: null,
-      subperfilInvalido: null,
+      billetera: null,
+      billeteraInvalida: null,
     };
   }
 
@@ -83,7 +83,7 @@ export function analizarEntradaMonto(
     monto,
     sufijo,
     cat: buscarCat(sufijo),
-    subperfil: null,
-    subperfilInvalido: null,
+    billetera: null,
+    billeteraInvalida: null,
   };
 }

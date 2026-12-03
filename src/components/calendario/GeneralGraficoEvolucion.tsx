@@ -90,6 +90,37 @@ export default function GeneralGraficoEvolucion({
     transition: "all 0.15s ease",
   });
 
+  const switchVista = (
+    <div className="mode-pill-group">
+      <button
+        type="button"
+        onClick={() => setModoVista("bolsa")}
+        className={`mode-pill-btn ${modoVista === "bolsa" ? "active-ver-dia" : ""}`}
+      >
+        Evolución
+      </button>
+      <button
+        type="button"
+        onClick={() => setModoVista("flujo")}
+        className={`mode-pill-btn ${modoVista === "flujo" ? "active-ver-dia" : ""}`}
+      >
+        Ingresos vs Egresos
+      </button>
+    </div>
+  );
+
+  if (modoVista === "bolsa") {
+    return (
+      <GeneralGraficoBolsa
+        evolucion={evolucionDiaria}
+        moneda={moneda}
+        modoPrivacidad={modoPrivacidad}
+        paletaSobria={paletaSobria}
+        extraRight={switchVista}
+      />
+    );
+  }
+
   return (
     <div>
       <div
@@ -102,86 +133,27 @@ export default function GeneralGraficoEvolucion({
           marginBottom: "14px",
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: "12px",
-          }}
-        >
-          <h4 className="panel-title" style={{ fontSize: "0.95rem" }}>
-            📈 Evolución Histórica Mensual y Saldo Acumulado
-          </h4>
-
-          {modoVista === "bolsa" ? (
-            <span
-              className={`tabular-nums ${
-                ultimoAcumulado >= 0 ? "amt-in" : "amt-out"
-              } ${modoPrivacidad ? "privacy-dots" : ""}`}
-              style={{
-                fontSize: "0.8rem",
-                fontWeight: 700,
-                padding: "2px 9px",
-                borderRadius: "6px",
-                background: "rgba(255, 255, 255, 0.04)",
-              }}
-            >
-              Actual:{" "}
-              {mostrarMontoMoneda(
-                formatoMoneda(ultimoAcumulado, moneda),
-                modoPrivacidad,
-                moneda
-              )}
-            </span>
-          ) : (
-            <div style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", gap: "6px" }}>
-              <button type="button" onClick={() => setMostrarSaldo((v) => !v)} style={pillStyle(mostrarSaldo)}>
-                <span style={{ width: "13px", borderTop: "2px dashed #cbd5e1", display: "inline-block" }} />
-                <span>Saldo Acumulado</span>
-              </button>
-              <button type="button" onClick={() => setMostrarIngresos((v) => !v)} style={pillStyle(mostrarIngresos)}>
-                <span className="cat-color-dot" style={{ backgroundColor: "#10b981" }} />
-                <span>Ingresos</span>
-              </button>
-              <button type="button" onClick={() => setMostrarEgresos((v) => !v)} style={pillStyle(mostrarEgresos)}>
-                <span className="cat-color-dot" style={{ backgroundColor: "#ef4444" }} />
-                <span>Egresos</span>
-              </button>
-            </div>
-          )}
-        </div>
-
-        <div className="mode-pill-group">
-          <button
-            type="button"
-            onClick={() => setModoVista("bolsa")}
-            className={`mode-pill-btn ${modoVista === "bolsa" ? "active-ver-dia" : ""}`}
-          >
-            Evolución
+        <div style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", gap: "6px" }}>
+          <button type="button" onClick={() => setMostrarSaldo((v) => !v)} style={pillStyle(mostrarSaldo)}>
+            <span style={{ width: "13px", borderTop: "2px dashed #cbd5e1", display: "inline-block" }} />
+            <span>Saldo Acumulado</span>
           </button>
-          <button
-            type="button"
-            onClick={() => setModoVista("flujo")}
-            className={`mode-pill-btn ${modoVista === "flujo" ? "active-ver-dia" : ""}`}
-          >
-            Ingresos vs Egresos
+          <button type="button" onClick={() => setMostrarIngresos((v) => !v)} style={pillStyle(mostrarIngresos)}>
+            <span className="cat-color-dot" style={{ backgroundColor: "#10b981" }} />
+            <span>Ingresos</span>
+          </button>
+          <button type="button" onClick={() => setMostrarEgresos((v) => !v)} style={pillStyle(mostrarEgresos)}>
+            <span className="cat-color-dot" style={{ backgroundColor: "#ef4444" }} />
+            <span>Egresos</span>
           </button>
         </div>
+
+        {switchVista}
       </div>
 
-      {modoVista === "bolsa" ? (
-        <GeneralGraficoBolsa
-          evolucion={evolucionDiaria}
-          moneda={moneda}
-          modoPrivacidad={modoPrivacidad}
-          paletaSobria={paletaSobria}
-        />
-      ) : (
-        <div className="chart-wrapper">
-          <Chart type="bar" data={data} options={options} />
-        </div>
-      )}
+      <div className="chart-wrapper">
+        <Chart type="bar" data={data} options={options} />
+      </div>
     </div>
   );
 }

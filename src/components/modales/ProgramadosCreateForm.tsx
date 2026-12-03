@@ -24,7 +24,7 @@ export default function ProgramadosCreateForm({
   onCreado,
   onNotificar,
 }: ProgramadosCreateFormProps) {
-  const [tipo, setTipo] = useState<TipoMovimiento>("egreso");
+  const todasCats = [...categoriasEgreso, ...categoriasIngreso];
   const [monto, setMonto] = useState("");
   const [categoria, setCategoria] = useState(
     categoriasEgreso[0]?.nombre ?? categoriasIngreso[0]?.nombre ?? ""
@@ -42,27 +42,33 @@ export default function ProgramadosCreateForm({
     setFecha(hoyIso);
   }, [hoyIso]);
 
-  const listaCatsActiva =
-    tipo === "ingreso" ? categoriasIngreso : categoriasEgreso;
-
   useEffect(() => {
-    if (
-      listaCatsActiva.length > 0 &&
-      !listaCatsActiva.some((c) => c.nombre === categoria)
-    ) {
-      setCategoria(listaCatsActiva[0].nombre);
+    if (todasCats.length > 0 && !todasCats.some((c) => c.nombre === categoria)) {
+      setCategoria(todasCats[0].nombre);
     }
-  }, [listaCatsActiva, categoria]);
+  }, [todasCats, categoria]);
 
-  const opcionesCat: CustomSelectOption[] = listaCatsActiva.map((c) => ({
-    value: c.nombre,
-    label: c.nombre,
-    color: c.color || "#3b82f6",
-  }));
+  const opcionesCat: CustomSelectOption[] = [
+    ...categoriasEgreso.map((c) => ({
+      value: c.nombre,
+      label: c.nombre,
+      color: c.color || "#ef4444",
+      grupo: "Egresos",
+    })),
+    ...categoriasIngreso.map((c) => ({
+      value: c.nombre,
+      label: c.nombre,
+      color: c.color || "#10b981",
+      grupo: "Ingresos",
+    })),
+  ];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const montoNum = Number(monto.replace(",", "."));
+    const catElegida = todasCats.find((c) => c.nombre === categoria);
+    const tipoFinal: TipoMovimiento = catElegida?.tipo ?? "egreso";
+
     if (!Number.isFinite(montoNum) || montoNum <= 0 || !categoria || !fecha) {
       onNotificar("error", "Completa monto, categoría y fecha válidos.");
       return;
@@ -74,7 +80,7 @@ export default function ProgramadosCreateForm({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          tipo,
+          tipo: tipoFinal,
           monto: montoNum.toFixed(2),
           categoria,
           descripcion,
@@ -118,18 +124,15 @@ export default function ProgramadosCreateForm({
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(125px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
           gap: "8px",
         }}
       >
         <CustomSelect
-          ariaLabel="Tipo"
-          value={tipo}
-          options={[
-            { value: "egreso", label: "Egreso (-)", color: "#ef4444" },
-            { value: "ingreso", label: "Ingreso (+)", color: "#10b981" },
-          ]}
-          onChange={(val) => setTipo(val as TipoMovimiento)}
+          ariaLabel="Categoría"
+          value={categoria}
+          options={opcionesCat}
+          onChange={setCategoria}
         />
 
         <input
@@ -141,13 +144,6 @@ export default function ProgramadosCreateForm({
           className="input-control tabular-nums"
           style={{ padding: "7px 10px", fontSize: "0.84rem" }}
           required
-        />
-
-        <CustomSelect
-          ariaLabel="Categoría"
-          value={categoria}
-          options={opcionesCat}
-          onChange={setCategoria}
         />
 
         <CustomSelect

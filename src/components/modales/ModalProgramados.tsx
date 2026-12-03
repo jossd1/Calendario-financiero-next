@@ -69,7 +69,7 @@ export default function ModalProgramados({
           categoria: tx.categoria,
           descripcion: tx.descripcion,
           fecha: tx.fecha_iso,
-          subperfil_id: tx.subperfil_id,
+          billetera_id: tx.billetera_id,
           estado: "pagado",
         }),
       });
@@ -99,11 +99,9 @@ export default function ModalProgramados({
         <div className="modal-content-box">
           <div className="panel-header">
             <div>
-              <h3 className="panel-title">⏳ Pagos pendientes</h3>
+              <h3 className="panel-title">⏳ Pagos Pendientes</h3>
               <span style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
-                {sumarEnKpi
-                  ? "Sumados actualmente en tus KPIs"
-                  : "Proyección aparte (no alteran tu saldo real hasta confirmarlos)"}
+                Proyección aparte (no alteran tu saldo real hasta confirmarlos)
               </span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -139,34 +137,6 @@ export default function ModalProgramados({
             onCreado={onActualizado}
             onNotificar={onNotificar}
           />
-
-          <div
-            className="settings-row clickable"
-            style={{
-              background: "rgba(255,255,255,0.02)",
-              border: "1px solid var(--border-hairline)",
-              borderRadius: "10px",
-              padding: "8px 12px",
-              marginBottom: "10px",
-            }}
-            onClick={() => void onToggleSumarEnKpi(!sumarEnKpi)}
-          >
-            <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
-              Incluir pendientes y programados en el cálculo de KPIs
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={sumarEnKpi}
-              className={`settings-switch ${sumarEnKpi ? "on" : ""}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                void onToggleSumarEnKpi(!sumarEnKpi);
-              }}
-            >
-              <span className="settings-switch-thumb" />
-            </button>
-          </div>
 
           <div
             style={{

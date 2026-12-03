@@ -3,20 +3,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import EditableText from "@/components/EditableText";
 import CamposCompletosRegistro from "@/components/registro/CamposCompletosRegistro";
+import RegistroAtajoFeedback from "@/components/registro/RegistroAtajoFeedback";
 import { analizarEntradaMonto } from "@/lib/atajos";
-import { formatearFechaDMY } from "@/lib/format";
 import { obtenerMonedaInfo } from "@/lib/monedas";
-import type {
-  CategoriaDTO,
-  SubperfilDTO,
-  TextosUI,
-  TipoMovimiento,
-} from "@/types";
+import type { BilleteraDTO, CategoriaDTO, TextosUI, TipoMovimiento } from "@/types";
 
 interface FormularioRegistroProps {
   moneda: string;
-  subperfiles: SubperfilDTO[];
-  subperfilId: number | null;
+  billeteras: BilleteraDTO[];
+  billeteraId: number | null;
   categoriasEgreso: CategoriaDTO[];
   categoriasIngreso: CategoriaDTO[];
   categoriaPredeterminada: string;
@@ -25,40 +20,26 @@ interface FormularioRegistroProps {
   fechaSeleccionada: string;
   hoyIso: string;
   focusPing: number;
+  teclaPendiente?: { key: string; id: number } | null;
   textos: TextosUI;
   editModeTextos: boolean;
+  onConsumirTeclaPendiente?: () => void;
   onGuardarTexto: (clave: string, valor: string) => void;
   onCambiarFechaSeleccionada: (fecha: string) => void;
   onMoverDiaFlecha: (deltaDias: number) => void;
   onModoSimpleChange: (activo: boolean) => void;
-  onRotarSubperfil: (delta: number) => void;
+  onRotarBilletera: (delta: number) => void;
   onRegistrarExito: (fechaTx: string) => Promise<void>;
   onNotificar: (tipo: "success" | "error", texto: string) => void;
   onToastSutil: (texto: string) => void;
 }
 
 export default function FormularioRegistro({
-  moneda,
-  subperfiles,
-  subperfilId,
-  categoriasEgreso,
-  categoriasIngreso,
-  categoriaPredeterminada,
-  barraPreviewRegistro,
-  limitarAnios,
-  fechaSeleccionada,
-  hoyIso,
-  focusPing,
-  textos,
-  editModeTextos,
-  onGuardarTexto,
-  onModoSimpleChange,
-  onCambiarFechaSeleccionada,
-  onMoverDiaFlecha,
-  onRotarSubperfil,
-  onRegistrarExito,
-  onNotificar,
-  onToastSutil,
+  moneda, billeteras, billeteraId, categoriasEgreso, categoriasIngreso,
+  categoriaPredeterminada, barraPreviewRegistro, limitarAnios, fechaSeleccionada,
+  hoyIso, focusPing, teclaPendiente, textos, editModeTextos, onConsumirTeclaPendiente,
+  onGuardarTexto, onModoSimpleChange, onCambiarFechaSeleccionada, onMoverDiaFlecha,
+  onRotarBilletera, onRegistrarExito, onNotificar, onToastSutil,
 }: FormularioRegistroProps) {
   const todasCategorias = useMemo(
     () => [...categoriasEgreso, ...categoriasIngreso],
@@ -102,26 +83,26 @@ export default function FormularioRegistro({
   };
 
   useEffect(() => {
-    if (focusPing <= 0) return;
-    restaurarFoco();
+    if (focusPing > 0) restaurarFoco();
   }, [focusPing]);
 
   useEffect(() => {
-    const existe = todasCategorias.some((c) => c.nombre === categoria);
-    if (!existe) {
-      const primera =
-        tipo === "ingreso"
-          ? categoriasIngreso[0]?.nombre
-          : categoriasEgreso[0]?.nombre;
+    if (!teclaPendiente) return;
+    setMontoTexto((prev) => prev + teclaPendiente.key);
+    inputMontoRef.current?.focus();
+    onConsumirTeclaPendiente?.();
+  }, [teclaPendiente, onConsumirTeclaPendiente]);
+
+  useEffect(() => {
+    if (!todasCategorias.some((c) => c.nombre === categoria)) {
+      const primera = tipo === "ingreso" ? categoriasIngreso[0]?.nombre : categoriasEgreso[0]?.nombre;
       if (primera) setCategoria(primera);
     }
   }, [todasCategorias, categoria, tipo, categoriasEgreso, categoriasIngreso]);
 
   useEffect(() => {
     if (!categoriaPredeterminada) return;
-    const encontrada = todasCategorias.find(
-      (c) => c.nombre === categoriaPredeterminada
-    );
+    const encontrada = todasCategorias.find((c) => c.nombre === categoriaPredeterminada);
     if (encontrada) {
       setCategoria(encontrada.nombre);
       setTipo(encontrada.tipo);
@@ -129,8 +110,8 @@ export default function FormularioRegistro({
   }, [categoriaPredeterminada, todasCategorias]);
 
   const analisisEntrada = useMemo(
-    () => analizarEntradaMonto(montoTexto, todasCategorias, subperfiles),
-    [montoTexto, todasCategorias, subperfiles]
+    () => analizarEntradaMonto(montoTexto, todasCategorias, billeteras),
+    [montoTexto, todasCategorias, billeteras]
   );
 
   const toggleModoSimple = () => {
@@ -150,22 +131,13 @@ export default function FormularioRegistro({
       else if (e.key === "ArrowDown") { e.preventDefault(); onMoverDiaFlecha(7); }
       return;
     }
-
-    if (e.key === "ArrowUp") {
-      e.preventDefault();
-      onRotarSubperfil(-1);
-    } else if (e.key === "ArrowDown") {
-      e.preventDefault();
-      onRotarSubperfil(1);
-    }
+    if (e.key === "ArrowUp") { e.preventDefault(); onRotarBilletera(-1); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); onRotarBilletera(1); }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!montoTexto.trim()) {
-      onToastSutil("Ingresa un monto válido para registrar.");
-      return;
-    }
+    if (!montoTexto.trim()) return onToastSutil("Ingresa un monto válido para registrar.");
 
     if (!analisisEntrada || !analisisEntrada.monto || Number(analisisEntrada.monto) <= 0) {
       setMontoTexto("");
@@ -173,33 +145,24 @@ export default function FormularioRegistro({
       inputMontoRef.current?.focus();
       return;
     }
-
-    if (analisisEntrada.subperfilInvalido) {
+    if (analisisEntrada.billeteraInvalida) {
       setMontoTexto("");
-      onToastSutil(`Subperfil "${analisisEntrada.subperfilInvalido}" no encontrado.`);
+      onToastSutil(`Billetera "${analisisEntrada.billeteraInvalida}" no encontrada.`);
       inputMontoRef.current?.focus();
       return;
     }
-
     if (analisisEntrada.sufijo && !analisisEntrada.cat) {
-      const atajoFallido = analisisEntrada.sufijo;
       setMontoTexto("");
-      onToastSutil(`Atajo "${atajoFallido}" no encontrado. Campo limpiado.`);
+      onToastSutil(`Atajo "${analisisEntrada.sufijo}" no encontrado. Campo limpiado.`);
       inputMontoRef.current?.focus();
       return;
     }
 
-    let tipoFinal = tipo;
-    let categoriaFinal = categoria;
-    if (analisisEntrada.cat) {
-      tipoFinal = analisisEntrada.cat.tipo;
-      categoriaFinal = analisisEntrada.cat.nombre;
-      setTipo(tipoFinal);
-      setCategoria(categoriaFinal);
-    }
+    const tipoFinal = analisisEntrada.cat ? analisisEntrada.cat.tipo : tipo;
+    const categoriaFinal = analisisEntrada.cat ? analisisEntrada.cat.nombre : categoria;
+    if (analisisEntrada.cat) { setTipo(tipoFinal); setCategoria(categoriaFinal); }
 
-    const subFinalId = analisisEntrada.subperfil?.id ?? subperfilId;
-
+    const bilFinalId = analisisEntrada.billetera?.id ?? billeteraId;
     setEnviando(true);
     try {
       const res = await fetch("/api/transacciones", {
@@ -209,18 +172,14 @@ export default function FormularioRegistro({
           tipo: tipoFinal,
           monto: analisisEntrada.monto,
           categoria: categoriaFinal,
-          subperfil_id: subFinalId,
+          billetera_id: bilFinalId,
           descripcion: modoSimple ? "" : descripcion,
           fecha: fechaSeleccionada,
           estado: "pagado",
         }),
       });
       const data = await res.json();
-      if (!data.ok) {
-        onNotificar("error", data.error ?? "No se pudo registrar.");
-        return;
-      }
-
+      if (!data.ok) return onNotificar("error", data.error ?? "No se pudo registrar.");
       setMontoTexto("");
       setDescripcion("");
       onNotificar("success", data.mensaje ?? "Registrado con éxito.");
@@ -234,91 +193,35 @@ export default function FormularioRegistro({
   };
 
   const usaBarraPreview = !modoSimple && barraPreviewRegistro;
-  const atajoDetectado = analisisEntrada?.cat ?? null;
-  const subActivo =
-    analisisEntrada?.subperfil ??
-    subperfiles.find((s) => s.id === subperfilId) ??
-    subperfiles[0] ??
-    null;
-
-  const claseBarra = atajoDetectado
-    ? atajoDetectado.tipo === "ingreso"
-      ? "reg-preview-bar is-in"
-      : "reg-preview-bar is-out"
-    : "reg-preview-bar";
-
-  const codigoBarra = atajoDetectado
-    ? `[${atajoDetectado.atajo.padEnd(2, " ")}]`
-    : "[  ]";
+  const bilActivo = analisisEntrada?.billetera ?? billeteras.find((b) => b.id === billeteraId) ?? billeteras[0] ?? null;
 
   return (
     <aside className="panel">
       <div className="panel-header" style={{ flexWrap: "nowrap", gap: "8px" }}>
         <h3 className="panel-title" style={{ whiteSpace: "nowrap" }}>
-          <EditableText
-            clave="tituloRegistroRapido"
-            textos={textos}
-            editMode={editModeTextos}
-            onGuardarTexto={onGuardarTexto}
-          />
+          <EditableText clave="tituloRegistroRapido" textos={textos} editMode={editModeTextos} onGuardarTexto={onGuardarTexto} />
         </h3>
-
-        <button
-          type="button"
-          onClick={toggleModoSimple}
-          className={`btn-simple-toggle ${modoSimple ? "active" : ""}`}
-          title={
-            modoSimple
-              ? "Actualmente en Modo Simple (clic para ver todo)"
-              : "Actualmente en Modo Completo (clic para simplificar)"
-          }
-        >
+        <button type="button" onClick={toggleModoSimple} className={`btn-simple-toggle ${modoSimple ? "active" : ""}`}>
           {modoSimple ? "Simple" : "Completo"}
         </button>
       </div>
 
       <form onSubmit={handleSubmit} className="form-stack">
-        
         {usaBarraPreview && (
-          <div className={claseBarra}>
-            <div className="reg-preview-left">
-              <span
-                className="cat-color-dot"
-                style={{
-                  backgroundColor: atajoDetectado
-                    ? atajoDetectado.color
-                    : "#64748b",
-                }}
-              />
-              <span className="reg-preview-text">
-                {atajoDetectado ? `  ${atajoDetectado.nombre}` : "  Atajo"}
-              </span>
-            </div>
-            <div className="reg-preview-right">
-              {atajoDetectado && (
-                <span style={{ fontSize: "0.74rem", fontWeight: 600 }}>
-                  {atajoDetectado.tipo === "ingreso"
-                    ? "Ingreso (+)"
-                    : "Egreso (-)"}
-                </span>
-              )}
-              <code className="reg-preview-code">{codigoBarra}</code>
-            </div>
-          </div>
+          <RegistroAtajoFeedback
+            usaBarraPreview
+            modoSimple={modoSimple}
+            analisisEntrada={analisisEntrada}
+            bilActivo={bilActivo}
+            fechaSeleccionada={fechaSeleccionada}
+          />
         )}
 
         <div className={!modoSimple ? "form-row-2col" : undefined}>
           <div className="form-field">
             <label htmlFor="monto">
-              <EditableText
-                clave="labelMontoAtajo"
-                textos={textos}
-                editMode={editModeTextos}
-                onGuardarTexto={onGuardarTexto}
-              />{" "}
-              <span style={{ color: "var(--text-muted)", fontWeight: 500 }}>
-                ({monedaInfo.simbolo})
-              </span>
+              <EditableText clave="labelMontoAtajo" textos={textos} editMode={editModeTextos} onGuardarTexto={onGuardarTexto} />{" "}
+              <span style={{ color: "var(--text-muted)", fontWeight: 500 }}>({monedaInfo.simbolo})</span>
             </label>
             <input
               ref={inputMontoRef}
@@ -326,11 +229,12 @@ export default function FormularioRegistro({
               name="monto"
               type="text"
               autoComplete="off"
+              spellCheck={false}
+              autoCorrect="off"
+              autoCapitalize="off"
               placeholder="0.00"
               value={montoTexto}
-              onFocus={() => {
-                ultimoCampoActivoRef.current = "monto";
-              }}
+              onFocus={() => { ultimoCampoActivoRef.current = "monto"; }}
               onKeyDown={handleMontoKeyDown}
               onChange={(e) => setMontoTexto(e.target.value)}
               className="input-control tabular-nums"
@@ -341,12 +245,7 @@ export default function FormularioRegistro({
           {!modoSimple && (
             <div className="form-field">
               <label htmlFor="fecha_tx">
-                <EditableText
-                  clave="labelFechaTx"
-                  textos={textos}
-                  editMode={editModeTextos}
-                  onGuardarTexto={onGuardarTexto}
-                />
+                <EditableText clave="labelFechaTx" textos={textos} editMode={editModeTextos} onGuardarTexto={onGuardarTexto} />
               </label>
               <div className="date-hoy-combo">
                 <input
@@ -360,16 +259,7 @@ export default function FormularioRegistro({
                   className="date-hoy-input tabular-nums"
                   required
                 />
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
-                    onCambiarFechaSeleccionada(hoyIso);
-                    restaurarFoco();
-                  }}
-                  className="date-hoy-btn"
-                  title="Ir a hoy"
-                >
+                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { onCambiarFechaSeleccionada(hoyIso); restaurarFoco(); }} className="date-hoy-btn">
                   Hoy
                 </button>
               </div>
@@ -377,30 +267,14 @@ export default function FormularioRegistro({
           )}
         </div>
 
-        {(!usaBarraPreview && (analisisEntrada?.cat || analisisEntrada?.sufijo || analisisEntrada?.subperfilInvalido || modoSimple)) && (
-          <small
-            style={{
-              fontSize: "0.72rem",
-              marginTop: "-6px",
-              color: analisisEntrada?.subperfilInvalido
-                ? "var(--range-end-color)"
-                : analisisEntrada?.cat
-                ? analisisEntrada.cat.tipo === "ingreso"
-                  ? "var(--income-color)"
-                  : "var(--expense-color)"
-                : analisisEntrada?.sufijo
-                ? "var(--range-end-color)"
-                : "var(--text-secondary)",
-            }}
-          >
-            {analisisEntrada?.subperfilInvalido
-              ? `Subperfil "${analisisEntrada.subperfilInvalido}" no encontrado`
-              : analisisEntrada?.cat
-              ? `⚡ [${analisisEntrada.cat.atajo}] → ${analisisEntrada.cat.nombre}${subActivo ? ` · ${subActivo.icono} ${subActivo.nombre}` : ""}`
-              : analisisEntrada?.sufijo
-              ? `Sin coincidencia literal para "${analisisEntrada.sufijo}"`
-              : `📅 ${formatearFechaDMY(fechaSeleccionada)}${subActivo ? ` · ${subActivo.icono} ${subActivo.nombre}` : ""}`}
-          </small>
+        {!usaBarraPreview && (
+          <RegistroAtajoFeedback
+            usaBarraPreview={false}
+            modoSimple={modoSimple}
+            analisisEntrada={analisisEntrada}
+            bilActivo={bilActivo}
+            fechaSeleccionada={fechaSeleccionada}
+          />
         )}
 
         {!modoSimple && (
@@ -415,34 +289,16 @@ export default function FormularioRegistro({
             onGuardarTexto={onGuardarTexto}
             onCambiarCategoria={(nombre) => {
               setCategoria(nombre);
-              const encontrada = todasCategorias.find(
-                (c) => c.nombre === nombre
-              );
+              const encontrada = todasCategorias.find((c) => c.nombre === nombre);
               if (encontrada) setTipo(encontrada.tipo);
             }}
             onCambiarDescripcion={setDescripcion}
-            onFocusDescripcion={() => {
-              ultimoCampoActivoRef.current = "descripcion";
-            }}
+            onFocusDescripcion={() => { ultimoCampoActivoRef.current = "descripcion"; }}
           />
         )}
 
-        <button
-          type="submit"
-          disabled={enviando}
-          className="btn btn-primary"
-          style={{ width: "100%" }}
-        >
-          {enviando ? (
-            "Guardando..."
-          ) : (
-            <EditableText
-              clave="btnGuardarMovimiento"
-              textos={textos}
-              editMode={editModeTextos}
-              onGuardarTexto={onGuardarTexto}
-            />
-          )}
+        <button type="submit" disabled={enviando} className="btn btn-primary" style={{ width: "100%" }}>
+          {enviando ? "Guardando..." : <EditableText clave="btnGuardarMovimiento" textos={textos} editMode={editModeTextos} onGuardarTexto={onGuardarTexto} />}
         </button>
       </form>
     </aside>
