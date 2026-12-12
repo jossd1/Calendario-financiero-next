@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   title: "Calendario Financiero",
   description: "Gestión financiera personal y corporativa en Soles (S/)",
   icons: {
-    icon: "/img/logo.png",
+    icon: "/img/LOGO.svg",
   },
 };
 
