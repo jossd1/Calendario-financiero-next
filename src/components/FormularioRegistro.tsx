@@ -24,12 +24,13 @@ interface FormularioRegistroProps {
   textos: TextosUI;
   editModeTextos: boolean;
   onConsumirTeclaPendiente?: () => void;
+  animacionDescripcion?: boolean;
   onGuardarTexto: (clave: string, valor: string) => void;
   onCambiarFechaSeleccionada: (fecha: string) => void;
   onMoverDiaFlecha: (deltaDias: number) => void;
   onModoSimpleChange: (activo: boolean) => void;
   onRotarBilletera: (delta: number) => void;
-  onRegistrarExito: (fechaTx: string) => Promise<void>;
+  onRegistrarExito: (fechaTx: string, creadoId?: number) => Promise<void>;
   onNotificar: (tipo: "success" | "error", texto: string) => void;
   onToastSutil: (texto: string) => void;
 }
@@ -37,6 +38,7 @@ interface FormularioRegistroProps {
 export default function FormularioRegistro({
   moneda, billeteras, billeteraId, categoriasEgreso, categoriasIngreso,
   categoriaPredeterminada, barraPreviewRegistro, limitarAnios, fechaSeleccionada,
+  animacionDescripcion,
   hoyIso, focusPing, teclaPendiente, textos, editModeTextos, onConsumirTeclaPendiente,
   onGuardarTexto, onModoSimpleChange, onCambiarFechaSeleccionada, onMoverDiaFlecha,
   onRotarBilletera, onRegistrarExito, onNotificar, onToastSutil,
@@ -173,7 +175,7 @@ export default function FormularioRegistro({
           monto: analisisEntrada.monto,
           categoria: categoriaFinal,
           billetera_id: bilFinalId,
-          descripcion: modoSimple ? "" : descripcion,
+          descripcion: analisisEntrada.descripcionExtra || (modoSimple ? "" : descripcion),
           fecha: fechaSeleccionada,
           estado: "pagado",
         }),
@@ -183,7 +185,7 @@ export default function FormularioRegistro({
       setMontoTexto("");
       setDescripcion("");
       onNotificar("success", data.mensaje ?? "Registrado con éxito.");
-      await onRegistrarExito(data.fecha_tx);
+      await onRegistrarExito(data.fecha_tx, data.id);
       inputMontoRef.current?.focus();
     } catch {
       onNotificar("error", "Error de red al guardar la transacción.");
@@ -213,6 +215,7 @@ export default function FormularioRegistro({
             modoSimple={modoSimple}
             analisisEntrada={analisisEntrada}
             bilActivo={bilActivo}
+            animacionDescripcion={animacionDescripcion}
             fechaSeleccionada={fechaSeleccionada}
           />
         )}
@@ -220,9 +223,9 @@ export default function FormularioRegistro({
         <div className={!modoSimple ? "form-row-2col" : undefined}>
           <div className="form-field">
             <label htmlFor="monto">
-              <EditableText clave="labelMontoAtajo" textos={textos} editMode={editModeTextos} onGuardarTexto={onGuardarTexto} />{" "}
-              <span style={{ color: "var(--text-muted)", fontWeight: 500 }}>({monedaInfo.simbolo})</span>
-            </label>
+                <EditableText clave="labelMontoAtajo" textos={textos} editMode={editModeTextos} onGuardarTexto={onGuardarTexto} />{" "}
+                <span style={{ color: "var(--text-muted)", fontWeight: 500 }}>({monedaInfo.simbolo})</span>
+              </label>            
             <input
               ref={inputMontoRef}
               id="monto"
@@ -232,8 +235,7 @@ export default function FormularioRegistro({
               spellCheck={false}
               autoCorrect="off"
               autoCapitalize="off"
-              placeholder="0.00"
-              value={montoTexto}
+              placeholder={modoSimple ? `0.00 (${monedaInfo.simbolo})` : "0.00"}  value={montoTexto}
               onFocus={() => { ultimoCampoActivoRef.current = "monto"; }}
               onKeyDown={handleMontoKeyDown}
               onChange={(e) => setMontoTexto(e.target.value)}
@@ -273,6 +275,7 @@ export default function FormularioRegistro({
             modoSimple={modoSimple}
             analisisEntrada={analisisEntrada}
             bilActivo={bilActivo}
+            animacionDescripcion={animacionDescripcion}
             fechaSeleccionada={fechaSeleccionada}
           />
         )}

@@ -7,6 +7,7 @@ import type { BilleteraDTO } from "@/types";
 interface RegistroAtajoFeedbackProps {
   usaBarraPreview: boolean;
   modoSimple: boolean;
+  animacionDescripcion?: boolean;
   analisisEntrada: ResultadoAtajo | null;
   bilActivo: BilleteraDTO | null;
   fechaSeleccionada: string;
@@ -16,6 +17,7 @@ export default function RegistroAtajoFeedback({
   usaBarraPreview,
   modoSimple,
   analisisEntrada,
+  animacionDescripcion,
   bilActivo,
   fechaSeleccionada,
 }: RegistroAtajoFeedbackProps) {

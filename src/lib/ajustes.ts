@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { ajustesApp } from "@/db/schema";
 import type { AjustesAppConfig, TextosUI } from "@/types";
 
-export const AJUSTES_DEFECTO: AjustesAppConfig = {
+export const AJUSTES_DEFECTO: AjustesAppConfig = { 
   configVersion: 7,
   modoPrivacidad: false,
   comparativasKpi: false,
@@ -14,8 +14,6 @@ export const AJUSTES_DEFECTO: AjustesAppConfig = {
   mostrarMovimientosDia: true,
   sinLimiteHistorial: false,
   barraPreviewRegistro: true,
-  paletaSobria: false,
-  mostrarBotonPaletaTopbar: true,
   categoriaPredeterminada: "",
   alertaTopeDiario: 0,
   densidad: "comoda",
@@ -23,8 +21,8 @@ export const AJUSTES_DEFECTO: AjustesAppConfig = {
   generalMostrarEvolucion: true,
   generalMostrarRecords: true,
   generalMostrarAnual: true,
-  generalPermitirConsolidado: false,
   presupuestosActivos: false,
+  animacionDescripcionAtajo: true,
   programadosActivos: false,
   modoPresupuesto: "base_mensual",
   sumarProgramadosEnKpi: false,
@@ -44,7 +42,7 @@ export const TEXTOS_UI_DEFECTO: TextosUI = {
   kpiBalanceTitulo: "Balance Neto",
   kpiBalanceSub: "Diferencia neta",
   kpiTopEgresoTitulo: "Mayor Egreso",
-  tituloCalendarioMensual: "Calendario Mensual (Lun–Dom)",
+  tituloCalendarioMensual: "Calendario Mensual", 
   tituloVistaSemanal: "Vista Semanal (Lun–Dom)",
   tituloDesgloseDia: "Desglose del Día",
   tituloResumenAnual: "Resumen Anual",
@@ -117,6 +115,7 @@ export async function obtenerAjustesApp(): Promise<{
   let textosCambiados = false;
   const migracionesTexto: ReadonlyArray<[string, string, string]> = [
     ["brandTitle", "Calendario Financiero (S/)", "Calendario Financiero"],
+    ["tituloCalendarioMensual", "Calendario Mensual (Lun–Dom)", "Calendario Mensual"],
     ["kpiBalanceSub", "Diferencia neta en Soles", "Diferencia neta"],
     ["kpiBalanceSub", "Diferencia neta del periodo", "Diferencia neta"],
     ["tituloResumenCategorias", "📋 Resumen Agrupado por Categorías (Periodo Activo)", "Resumen Agrupado por Categorías (Periodo Activo)"],

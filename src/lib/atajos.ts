@@ -6,6 +6,7 @@ export interface ResultadoAtajo {
   cat: CategoriaDTO | null;
   billetera: BilleteraDTO | null;
   billeteraInvalida: string | null;
+  descripcionExtra: string;
 }
 
 export function analizarEntradaMonto(
@@ -30,30 +31,30 @@ export function analizarEntradaMonto(
         ) ?? null
       : null;
 
-  // Opción A: [monto][cat][espacio][atajo billetera (letra o número)]
-  const mEspacioFin = texto.match(
-    /^(\d+(?:[.,]\d{1,2})?)\s*([a-zA-Z]*)\s+([a-zA-Z0-9]+)$/
-  );
-  if (mEspacioFin) {
-    const monto = mEspacioFin[1].replace(",", ".");
-    const sufijo = (mEspacioFin[2] ?? "").trim().toLowerCase();
-    const bilTok = mEspacioFin[3].toLowerCase();
-    const bil = buscarBilletera(bilTok);
-    return {
-      monto,
-      sufijo,
-      cat: buscarCat(sufijo),
-      billetera: bil,
-      billeteraInvalida: bil ? null : bilTok,
-    };
+  // Caso: prefijo solo letras antes de digitar monto (ej. "d")
+  if (/^[a-zA-Z]+$/.test(texto)) {
+    const bilSolo = buscarBilletera(texto.toLowerCase());
+    if (bilSolo) {
+      return {
+        monto: null,
+        sufijo: "",
+        cat: null,
+        billetera: bilSolo,
+        billeteraInvalida: null,
+        descripcionExtra: "",
+      };
+    }
   }
 
-  // Opción B: [solo letra prefijo billetera][monto][cat]
-  const mPrefijoLetra = texto.match(/^([a-zA-Z]+)(\d+(?:[.,]\d{1,2})?)\s*(.*)$/);
-  if (mPrefijoLetra) {
-    const pref = mPrefijoLetra[1].toLowerCase();
-    const monto = mPrefijoLetra[2].replace(",", ".");
-    const sufijo = (mPrefijoLetra[3] ?? "").trim().toLowerCase();
+  // Prefijo billetera (solo letras): [prefijo][monto][cat?][ espacio + descripción ]
+  const mPrefijo = texto.match(
+    /^([a-zA-Z]+)(\d+(?:[.,]\d{1,2})?)\s*([a-zA-Z]*)(?:\s+(.*))?$/
+  );
+  if (mPrefijo) {
+    const pref = mPrefijo[1].toLowerCase();
+    const monto = mPrefijo[2].replace(",", ".");
+    const sufijo = (mPrefijo[3] ?? "").trim().toLowerCase();
+    const descripcionExtra = (mPrefijo[4] ?? "").trim();
     const bil = buscarBilletera(pref);
     return {
       monto,
@@ -61,23 +62,28 @@ export function analizarEntradaMonto(
       cat: buscarCat(sufijo),
       billetera: bil,
       billeteraInvalida: bil ? null : pref,
+      descripcionExtra,
     };
   }
 
-  // Clásico: [monto][atajo categoría]
-  const match = texto.match(/^(\d+(?:[.,]\d{1,2})?)\s*(.*)$/);
-  if (!match) {
+  // Clásico: [monto][cat?][ espacio + descripción ]
+  const mClasico = texto.match(
+    /^(\d+(?:[.,]\d{1,2})?)\s*([a-zA-Z]*)(?:\s+(.*))?$/
+  );
+  if (!mClasico) {
     return {
       monto: null,
       sufijo: texto.toLowerCase(),
       cat: null,
       billetera: null,
       billeteraInvalida: null,
+      descripcionExtra: "",
     };
   }
 
-  const monto = match[1].replace(",", ".");
-  const sufijo = (match[2] ?? "").trim().toLowerCase();
+  const monto = mClasico[1].replace(",", ".");
+  const sufijo = (mClasico[2] ?? "").trim().toLowerCase();
+  const descripcionExtra = (mClasico[3] ?? "").trim();
 
   return {
     monto,
@@ -85,5 +91,6 @@ export function analizarEntradaMonto(
     cat: buscarCat(sufijo),
     billetera: null,
     billeteraInvalida: null,
+    descripcionExtra,
   };
 }

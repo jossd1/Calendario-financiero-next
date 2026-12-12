@@ -430,6 +430,12 @@
     background-color: rgba(6, 9, 17, 0.74);
   }
 
+  .day-movement-row.is-just-created {
+    border: 1px solid rgba(16, 185, 129, 0.55);
+    box-shadow: 0 0 14px rgba(16, 185, 129, 0.2);
+    animation: fadeGlowCreated 4.5s ease forwards;
+  }
+
   .kpi-top-badge {
     color: var(--kpi-cat-color, var(--range-end-color));
     background-color: color-mix(in srgb, var(--kpi-cat-color, #f59e0b) 14%, transparent);
@@ -452,4 +458,9 @@
   .day-movements-scroll.is-full-sidebar { max-height: 620px; }
   .ver-mes-day-divider { background-color: rgba(255, 255, 255, 0.025); border-top: 1px solid var(--border-strong); }
   .ver-mes-day-tag { font-size: 0.76rem; font-weight: 700; color: var(--text-primary); letter-spacing: 0.02em; }
+
+  @keyframes fadeGlowCreated {
+    0%, 75% { border-color: rgba(16, 185, 129, 0.55); box-shadow: 0 0 14px rgba(16, 185, 129, 0.2); }
+    100% { border-color: transparent; box-shadow: none; }
+  }
 }

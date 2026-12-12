@@ -66,23 +66,7 @@ export default function SeccionApariencia({
         onChange={(v) =>
           void onActualizarConfig({ limitarAniosCalendario: v })
         }
-      />
-      <AjustesToggleRow
-        titulo="Paleta Sobria Oscura"
-        descripcion="Tema suave sin fatiga visual para toda la aplicación y gráficos."
-        badge="Activo"
-        checked={ajustes.paletaSobria}
-        onChange={(v) => void onActualizarConfig({ paletaSobria: v })}
-      />
-      <AjustesToggleRow
-        titulo="Botón Rápido de Paleta en Topbar"
-        descripcion="Muestra u oculta el acceso directo junto al selector de perfil."
-        badge="Activo"
-        checked={ajustes.mostrarBotonPaletaTopbar}
-        onChange={(v) =>
-          void onActualizarConfig({ mostrarBotonPaletaTopbar: v })
-        }
-      />
+      />      
       <AjustesToggleRow
         titulo="Barra de Vista Previa en Registro"
         descripcion="Muestra la barra de atajo en Modo Completo que se colorea al detectar un atajo."
@@ -92,6 +76,16 @@ export default function SeccionApariencia({
           void onActualizarConfig({ barraPreviewRegistro: v })
         }
       />
+
+      <AjustesToggleRow
+        titulo="Animación de Descripción en Atajo"
+        descripcion="Despliega suavemente la descripción detectada tras el espacio (ej. d12al cena)."
+        badge="Activo"
+        checked={ajustes.animacionDescripcionAtajo}
+        onChange={(v) => void onActualizarConfig({ animacionDescripcionAtajo: v })}
+      />
+
+      
       <AjustesToggleRow
         titulo="Tarjeta de Movimientos del Día"
         descripcion="Muestra los movimientos del día seleccionado debajo del registro rápido."

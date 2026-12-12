@@ -19,7 +19,7 @@ import type { EvolucionDiariaItem } from "@/types/general";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, Tooltip);
 
-type PeriodoCripto = "1M" | "3M" | "6M" | "1A" | "Todo";
+type PeriodoCripto = "1D" | "1M" | "6M" | "1A" | "Todo";
 
 interface GeneralGraficoBolsaProps {
   evolucion: EvolucionDiariaItem[];
@@ -58,9 +58,24 @@ export default function GeneralGraficoBolsa({
 
   useEffect(() => {
     const total = evolucion.length;
-    if (total === 0) return setVentana({ inicio: 0, fin: 0 });
-    if (periodo === "Todo") return setVentana({ inicio: 0, fin: total - 1 });
-    const mesesMap: Record<Exclude<PeriodoCripto, "Todo">, number> = { "1M": 1, "3M": 3, "6M": 6, "1A": 12 };
+    if (total === 0) {
+      setVentana({ inicio: 0, fin: 0 });
+      return;
+    }
+    if (periodo === "Todo") {
+      setVentana({ inicio: 0, fin: total - 1 });
+      return;
+    }
+    if (periodo === "1D") {
+      const idxDia = Math.max(0, total - 2);
+      setVentana({ inicio: idxDia, fin: total - 1 });
+      return;
+    }
+    const mesesMap: Record<Exclude<PeriodoCripto, "Todo" | "1D">, number> = {
+      "1M": 1,
+      "6M": 6,
+      "1A": 12,
+    };
     const limite = restarMesesISO(evolucion[total - 1].fecha_iso, mesesMap[periodo]);
     let idx = evolucion.findIndex((item) => item.fecha_iso >= limite);
     if (idx < 0 || idx >= total - 1) idx = Math.max(0, total - 2);
@@ -152,7 +167,7 @@ export default function GeneralGraficoBolsa({
           const yPos = scales.y.getPixelForValue(valor);
           if (yPos < chartArea.top || yPos > chartArea.bottom) return;
           const txt = modoPrivacidad
-            ? `${simbolo} •••`
+            ? `${simbolo} ••••"`
             : valor.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
           ctx.font = '600 11px "JetBrains Mono", monospace';
           const padX = 6;
@@ -319,7 +334,7 @@ export default function GeneralGraficoBolsa({
 
         <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
           <div className="crypto-periods" role="tablist" aria-label="Periodo del gráfico">
-            {(["1M", "3M", "6M", "1A", "Todo"] as PeriodoCripto[]).map((p) => (
+            {(["1D", "1M", "6M", "1A", "Todo"] as PeriodoCripto[]).map((p) => (
               <button
                 key={p}
                 type="button"

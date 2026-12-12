@@ -33,6 +33,7 @@ export function mapearTransaccion(
     categoria: row.categoria,
     descripcion: row.descripcion ?? "",
     fecha_iso: fechaIso,
+    creado_en_ms: row.creado_en ? row.creado_en.getTime() : row.id,
     fecha_fmt: formatearFechaDMY(fechaIso),
     hora_fmt: formatearHoraLima(row.creado_en),
     estado:

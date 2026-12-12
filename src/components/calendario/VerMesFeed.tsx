@@ -40,6 +40,9 @@ export default function VerMesFeed({
       arr.push(tx);
       mapa.set(tx.fecha_iso, arr);
     }
+    for (const arr of mapa.values()) {
+      arr.sort((a, b) => (a.creado_en_ms ?? a.id) - (b.creado_en_ms ?? b.id) || a.id - b.id);
+    }
     return Array.from(mapa.entries()).sort((a, b) => a[0].localeCompare(b[0]));
   }, [items]);
 

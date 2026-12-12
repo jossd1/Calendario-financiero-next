@@ -113,7 +113,7 @@ export function buildGeneralChartConfig(params: {
 
   const formatTick = (v: string | number) =>
     modoPrivacidad
-      ? `${simbolo} •••`
+      ? `${simbolo} ••••`
       : `${simbolo} ${Number(v).toLocaleString("en-US")}`;
 
   const mostrarEjeIzq =

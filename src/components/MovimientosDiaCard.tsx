@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import AppIcon from "@/components/AppIcon";
-import { formatearFechaDMY } from "@/lib/format";
+import { MESES_ES, formatearFechaDMY, parseIsoDateParts } from "@/lib/format";
 import { mostrarMontoMoneda } from "@/lib/monedas";
 import type { CategoriaDTO, TransaccionDTO } from "@/types";
 
@@ -13,6 +13,7 @@ interface MovimientosDiaCardProps {
   moneda: string;
   alturaCompleta?: boolean;
   modoPrivacidad: boolean;
+  ultimoCreadoId?: number | null;
   expandido?: boolean;
   onEditarTx: (tx: TransaccionDTO) => void;
   onEliminarTx: (txId: number) => Promise<void>;
@@ -26,6 +27,7 @@ export default function MovimientosDiaCard({
   modoPrivacidad,
   expandido = false,
   alturaCompleta = false,
+  ultimoCreadoId = null,
   onEditarTx,
   onEliminarTx,
 }: MovimientosDiaCardProps) {
@@ -42,6 +44,9 @@ export default function MovimientosDiaCard({
     [movimientosPeriodo, fechaDia]
   );
 
+  const parts = parseIsoDateParts(fechaDia);
+  const tituloDiaCorto = `${String(parts.day).padStart(2, "0")} ${MESES_ES[parts.month]?.slice(0, 3) ?? ""}`;
+
   return (
     <aside className="panel day-movements-card">
       <div
@@ -54,7 +59,7 @@ export default function MovimientosDiaCard({
         }}
       >
         <h4 className="panel-title" style={{ fontSize: "0.92rem" }}>
-          Movimientos del {formatearFechaDMY(fechaDia)}
+          Movimientos · {tituloDiaCorto}
         </h4>
         <span style={{ fontSize: "0.74rem", color: "var(--text-muted)" }}>
           {delDia.length} reg.
@@ -68,7 +73,7 @@ export default function MovimientosDiaCard({
           }`.trim()}
         >
           {delDia.map((tx) => (
-            <div key={tx.id} className="day-movement-row">
+            <div key={tx.id} className={`day-movement-row ${ultimoCreadoId === tx.id ? "is-just-created" : ""}`}>
               <div
                 style={{
                   display: "flex",

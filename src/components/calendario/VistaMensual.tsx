@@ -162,32 +162,7 @@ export default function VistaMensual({
               </div>
 
               {celda.cantidad > 0 && (              
-                <div className="day-hover-popover">
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      fontSize: "0.75rem",
-                      borderBottom: "1px solid var(--border-hairline)",
-                      paddingBottom: "4px",
-                    }}
-                  >
-                    <strong style={{ color: "var(--text-primary)" }}>
-                      Neto del día
-                    </strong>
-                    <span
-                      className={`tabular-nums ${
-                        celda.neto >= 0 ? "amt-in" : "amt-out"
-                      } ${modoPrivacidad ? "privacy-dots" : ""}`}
-                      style={{ fontWeight: 700 }}
-                    >
-                      {mostrarMontoMoneda(
-                        formatoMoneda(celda.neto, moneda),
-                        modoPrivacidad,
-                        moneda
-                      )}
-                    </span>
-                  </div>
+                <div className="day-hover-popover">                
 
                   {celda.top_items.map((item) => (
                     <div

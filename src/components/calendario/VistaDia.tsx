@@ -32,7 +32,9 @@ export default function VistaDia({
     return () => clearTimeout(timer);
   }, [armadoTxId]);
 
-  const ordenadas = [...transaccionesDia].reverse();
+  const ordenadas = [...transaccionesDia].sort(
+    (a, b) => (a.creado_en_ms ?? a.id) - (b.creado_en_ms ?? b.id) || a.id - b.id
+  );
   const filtradas = ordenadas.filter((tx) => {
     if (!busquedaDia.trim()) return true;
     const q = busquedaDia.trim().toLowerCase();

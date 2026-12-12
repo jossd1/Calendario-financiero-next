@@ -62,7 +62,7 @@ export function mostrarMontoMoneda(
 ): string {
   if (modoPrivacidad) {
     const { simbolo } = obtenerMonedaInfo(codigoMoneda);
-    return `${prefijoSigno}${simbolo} •••`;
+    return `${prefijoSigno}${simbolo} ••••`;
   }
   return `${prefijoSigno}${textoFormateado}`;
 }
