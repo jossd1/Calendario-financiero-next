@@ -61,7 +61,7 @@ xdg-open .env
 <br>
 
 ### 5. Congigurar `.env`:
-Reemplaza&nbsp;&nbsp;&nbsp;&nbsp;"tu_contraseña"&nbsp;&nbsp;&nbsp;&nbsp;por la contraseña postgres en el `.venv`:
+Reemplaza solo&nbsp;&nbsp;&nbsp;&nbsp;"tu_contraseña"&nbsp;&nbsp;&nbsp;&nbsp;por la contraseña postgres en el `.venv`:
 ```env
 DATABASE_URL="postgresql://postgres:tu_contraseña@localhost:5432/calendario_financiero"
 ```
