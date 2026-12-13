@@ -5,10 +5,9 @@ Aplicación web para gestionar finanzas personales en varias monedas, con interf
 
 ## Características Principales
 
+* Registro Rápido por Atajos: ejemplo rapido registrar `S/ 15.00` en *Alimentación* equivale a `15al`.
+* Multi-perfil y billeteras: Espacios independientes con manejo de billeteras separadas 
 * Vistas Temporales: Navegación Dia, Mensual, Anual y General.
-* Registro Rápido por Atajos: ejemplo registrar `15al` equivale a `S/ 15.00` en *Alimentación*.
-* Multi-perfil y Privacidad: Espacios independientes, ocultación de montos y bloqueo por PIN.
-* Papelera y Exportación: Eliminación recuperable y exportación de movimientos a `.CSV`.
 
 ## 🛠️ Stack Tecnológico
 
@@ -36,24 +35,19 @@ npm install
 ```
 <br>
 
-### 3. copiar plantilla `.env.example`
-
-Comando para copiar la plantilla `.env.example`:
-
+### 3. Copiar plantilla `.env.example`
 En windows(cmd):
 ```bash
 copy .env.example .env
 ```
 
-En Linux, macOS:
+En Linux:
 ```bash
 cp .env.example .env
 ```
 <br>
 
-### 4. Abrir `.env` creado:
- Comando para abrir el `.env`:
-
+### 4. Abrir `.env` creado
 En Windows:
 ```bash
 notepad .env
@@ -64,15 +58,10 @@ En Linux:
 xdg-open .env
 ```
 
-En macOS:
-```bash
-open -t .env
-```
 <br>
 
-### 5. Congigurar las credenciales:
-Reemplaza "tu_contraseña" por la contraseña postgres en el `.venv` :
-
+### 5. Congigurar `.env`:
+Reemplaza&nbsp;&nbsp;&nbsp;&nbsp;"tu_contraseña"&nbsp;&nbsp;&nbsp;&nbsp;por la contraseña postgres en el `.venv`:
 ```env
 DATABASE_URL="postgresql://postgres:tu_contraseña@localhost:5432/calendario_financiero"
 ```
@@ -81,46 +70,35 @@ Guarda los cambios.
 <br>
 
 ### 6. Crear la base de datos
+En la ejecucion pedira la contraseña postgres dos veces:  
 
-En Windows, macOS(pedira contraseña postgres):
+En Windows:
 ```bash
-psql -U postgres -c "CREATE DATABASE calendario_financiero;"
+psql -U postgres -d postgres -c "CREATE DATABASE mi_base;" && psql -U postgres -d mi_base -f schema.sql
 ```
 
-En Linux(contraseña sudo):
-```bash
-sudo -u postgres createdb calendario_financiero
-```
-<br>
-
-### 7. Ejecutar `schema.sql`
-Ejecutar `schema.sql` para tener la base de datos completo:  
-
-En Windows, macOS:
-```bash
-psql -U postgres -d calendario_financiero -f schema.sql
-```
 En Linux:
 ```bash
-sudo -u postgres psql -d calendario_financiero -f schema.sql
+psql -h localhost -U postgres -d postgres -c "CREATE DATABASE mi_base;" && psql -h localhost -U postgres -d mi_base -f schema.sql
 ```
 <br>
 
-### 8. Ejecutar la aplicación
+
+### 7. Ejecutar la aplicación
 
 ```bash
 npm run dev
 ```
 <br>
 
-### 9. Como verlo?
-Abre `http://localhost:3000` en tu navegador escribiendo esto en la barra de direcciones:
+### 8. Como verlo?
+Abre `http://localhost:3000` escribiendo esto en la barra de direcciones en tu navegador:
 ```bash
 http://localhost:3000
 ```
 <br>
 
-### 10. Disfruta.
+### 9. Disfruta.
 
 <br>
 
