@@ -473,7 +473,18 @@
   }
 
   .hist-period-pill { font-size: 0.77rem; color: var(--text-secondary); background: rgba(6, 9, 17, 0.75); border: 1px solid var(--border-hairline); padding: 3px 10px; border-radius: 9999px; }
-  .hist-table-wrap { border: 1px solid var(--border-hairline); height: clamp(440px, calc(100vh - 210px), 580px); border-radius: 12px; background-color: #080d19; overflow-x: auto; }
+  .hist-table-wrap {
+    border: 1px solid var(--border-hairline);
+    border-radius: 12px;
+    background-color: #080d19;
+    overflow-y: auto;
+    height: clamp(440px, calc(100vh - 210px), 580px);
+  }
+  .hist-table-wrap.is-unlimited {
+    height: auto;
+    max-height: none;
+    overflow-y: visible;
+  }  
   .tx-table-modern thead th { background-color: rgba(148, 163, 184, 0.025); border-bottom: 1px solid rgba(148, 163, 184, 0.22); }
   .tx-table-modern tbody td { border-bottom: 1px solid rgba(148, 163, 184, 0.18); }
   .tx-table-modern tbody tr:last-child td { border-bottom: none; }

@@ -22,6 +22,7 @@ export const AJUSTES_DEFECTO: AjustesAppConfig = {
   generalMostrarRecords: true,
   generalMostrarAnual: true,
   presupuestosActivos: false,
+  paletaSobria: false,
   animacionDescripcionAtajo: true,
   programadosActivos: false,
   modoPresupuesto: "base_mensual",

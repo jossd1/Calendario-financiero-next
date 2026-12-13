@@ -38,7 +38,7 @@ interface FormularioRegistroProps {
 export default function FormularioRegistro({
   moneda, billeteras, billeteraId, categoriasEgreso, categoriasIngreso,
   categoriaPredeterminada, barraPreviewRegistro, limitarAnios, fechaSeleccionada,
-  animacionDescripcion,
+  animacionDescripcion = true,
   hoyIso, focusPing, teclaPendiente, textos, editModeTextos, onConsumirTeclaPendiente,
   onGuardarTexto, onModoSimpleChange, onCambiarFechaSeleccionada, onMoverDiaFlecha,
   onRotarBilletera, onRegistrarExito, onNotificar, onToastSutil,
@@ -222,10 +222,19 @@ export default function FormularioRegistro({
 
         <div className={!modoSimple ? "form-row-2col" : undefined}>
           <div className="form-field">
-            <label htmlFor="monto">
-                <EditableText clave="labelMontoAtajo" textos={textos} editMode={editModeTextos} onGuardarTexto={onGuardarTexto} />{" "}
-                <span style={{ color: "var(--text-muted)", fontWeight: 500 }}>({monedaInfo.simbolo})</span>
-              </label>            
+            {!modoSimple && (
+              <label htmlFor="monto">
+                <EditableText
+                  clave="labelMontoAtajo"
+                  textos={textos}
+                  editMode={editModeTextos}
+                  onGuardarTexto={onGuardarTexto}
+                />{" "}
+                <span style={{ color: "var(--text-muted)", fontWeight: 500 }}>
+                  ({monedaInfo.simbolo})
+                </span>
+              </label>
+            )}
             <input
               ref={inputMontoRef}
               id="monto"
@@ -235,8 +244,11 @@ export default function FormularioRegistro({
               spellCheck={false}
               autoCorrect="off"
               autoCapitalize="off"
-              placeholder={modoSimple ? `0.00 (${monedaInfo.simbolo})` : "0.00"}  value={montoTexto}
-              onFocus={() => { ultimoCampoActivoRef.current = "monto"; }}
+              placeholder={modoSimple ? `0.00 (${monedaInfo.simbolo})` : "0.00"}
+              value={montoTexto}
+              onFocus={() => {
+                ultimoCampoActivoRef.current = "monto";
+              }}
               onKeyDown={handleMontoKeyDown}
               onChange={(e) => setMontoTexto(e.target.value)}
               className="input-control tabular-nums"
@@ -247,7 +259,12 @@ export default function FormularioRegistro({
           {!modoSimple && (
             <div className="form-field">
               <label htmlFor="fecha_tx">
-                <EditableText clave="labelFechaTx" textos={textos} editMode={editModeTextos} onGuardarTexto={onGuardarTexto} />
+                <EditableText
+                  clave="labelFechaTx"
+                  textos={textos}
+                  editMode={editModeTextos}
+                  onGuardarTexto={onGuardarTexto}
+                />
               </label>
               <div className="date-hoy-combo">
                 <input
@@ -261,7 +278,15 @@ export default function FormularioRegistro({
                   className="date-hoy-input tabular-nums"
                   required
                 />
-                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { onCambiarFechaSeleccionada(hoyIso); restaurarFoco(); }} className="date-hoy-btn">
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    onCambiarFechaSeleccionada(hoyIso);
+                    restaurarFoco();
+                  }}
+                  className="date-hoy-btn"
+                >
                   Hoy
                 </button>
               </div>

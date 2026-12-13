@@ -199,10 +199,9 @@ export default function TablaTransacciones({
       ) : (
         <div
           id="tablaScrollContainer"
-          className="hist-table-wrap"
-          style={sinLimiteHistorial ? undefined : { maxHeight: "620px", overflowY: "auto" }}
-        >
-          <table className="tx-table tx-table-modern">
+          className={`hist-table-wrap ${sinLimiteHistorial ? "is-unlimited" : ""}`}
+          >
+        <table className="tx-table tx-table-modern">
             <thead>
               <tr>
                 <th style={{ width: "160px" }}>Fecha / Hora</th>

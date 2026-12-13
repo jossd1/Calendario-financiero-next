@@ -82,6 +82,18 @@ export default function DashboardClient({
     enVistaTodos,
     onToggleBuscador: useCallback(() => setModalBuscadorAbierto((v) => !v), []),
     onMoverDiaFlecha: ds.handleMoverDiaFlecha,
+    onSaltoPeriodo: useCallback(
+      (dir) => {
+        const destino = dir === -1 ? estado.fecha_anterior : estado.fecha_siguiente;
+        if (estado.vista === "dia") ds.setDiaSeleccionado(destino);
+        void ds.refrescarEstado({ fecha: destino });
+      },
+      [ds, estado.fecha_anterior, estado.fecha_siguiente, estado.vista]
+    ),
+    onIrHoy: useCallback(() => {
+      ds.setDiaSeleccionado(estado.hoy_iso);
+      void ds.refrescarEstado({ fecha: estado.hoy_iso });
+    }, [ds, estado.hoy_iso]),
     onTeclaDirecta: useCallback((key: string) => setTeclaPendiente({ key, id: Date.now() }), []),
   });
 
@@ -124,7 +136,12 @@ export default function DashboardClient({
         onClicIconoCombo={() => setModalPerfilesAbierto((v) => !v)}
         onContextMenuIconoCombo={(e) => {
           e.preventDefault();
-          if (estado.billeteras.length > 0) setModoCombo((m) => (m === "billeteras" ? "perfiles" : "billeteras"));
+          if (estado.billeteras.length === 0) {
+            setModoCombo("billeteras");
+            setModalPerfilesAbierto(true);
+          } else {
+            setModoCombo((m) => (m === "billeteras" ? "perfiles" : "billeteras"));
+          }
         }}
         onAbrirCategorias={() => setModalCategoriasAbierto(true)}
         onAbrirPapelera={() => setModalPapeleraAbierto(true)}

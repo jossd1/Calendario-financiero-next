@@ -9,6 +9,8 @@ interface UseDashboardHotkeysParams {
   enVistaTodos: boolean;
   onToggleBuscador: () => void;
   onMoverDiaFlecha: (deltaDias: number) => void;
+  onSaltoPeriodo: (direccion: -1 | 1) => void;
+  onIrHoy: () => void;
   onTeclaDirecta: (key: string) => void;
 }
 
@@ -18,17 +20,33 @@ export function useDashboardHotkeys({
   enVistaTodos,
   onToggleBuscador,
   onMoverDiaFlecha,
+  onSaltoPeriodo,
+  onIrHoy,
   onTeclaDirecta,
 }: UseDashboardHotkeysParams) {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      const conCtrl = e.ctrlKey || e.metaKey;
+
+      if (conCtrl && e.key.toLowerCase() === "k") {
         e.preventDefault();
         onToggleBuscador();
         return;
       }
 
-      if (algunModalAbierto || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (conCtrl && e.key.toLowerCase() === "i") {
+        e.preventDefault();
+        onIrHoy();
+        return;
+      }
+
+      if (conCtrl && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+        e.preventDefault();
+        onSaltoPeriodo(e.key === "ArrowLeft" ? -1 : 1);
+        return;
+      }
+
+      if (algunModalAbierto || conCtrl || e.altKey) return;
 
       const target = e.target as HTMLElement | null;
       const enCampo =
@@ -56,7 +74,9 @@ export function useDashboardHotkeys({
   }, [
     algunModalAbierto,
     enVistaTodos,
+    onIrHoy,
     onMoverDiaFlecha,
+    onSaltoPeriodo,
     onTeclaDirecta,
     onToggleBuscador,
     vista,

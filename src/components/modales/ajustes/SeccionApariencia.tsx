@@ -44,6 +44,15 @@ export default function SeccionApariencia({
         checked={ajustes.kpiTopEgreso}
         onChange={(v) => void onActualizarConfig({ kpiTopEgreso: v })}
       />
+
+      <AjustesToggleRow
+        titulo="Paleta Sobria Oscura"
+        descripcion="Tema suave sin fatiga visual para toda la aplicación y gráficos."
+        badge="Activo"
+        checked={ajustes.paletaSobria}
+        onChange={(v) => void onActualizarConfig({ paletaSobria: v })}
+      />
+
       <AjustesToggleRow
         titulo="Indicadores Comparativos en KPIs"
         descripcion="Muestra variación porcentual y diferencia respecto al periodo anterior."

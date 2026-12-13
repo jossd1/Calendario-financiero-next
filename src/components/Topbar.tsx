@@ -158,9 +158,16 @@ export default function Topbar({
             <span>Categorías</span>
           </button>
 
-          <button type="button" className="btn btn-danger btn-topbar-tool" onClick={onAbrirPapelera}>
+          <button
+            type="button"
+            className={`btn btn-topbar-tool btn-topbar-icon ${
+              cantidadPapelera > 0 ? "btn-danger" : "btn-secondary"
+            }`}
+            onClick={onAbrirPapelera}
+            title={cantidadPapelera > 0 ? `Papelera (${cantidadPapelera})` : "Papelera vacía"}
+            aria-label="Abrir papelera"
+          >
             <AppIcon name="papelera" size={16} />
-            <span>Papelera{cantidadPapelera > 0 ? ` (${cantidadPapelera})` : ""}</span>
           </button>
 
           {programadosActivos && (

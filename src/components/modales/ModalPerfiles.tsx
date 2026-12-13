@@ -230,27 +230,23 @@ export default function ModalPerfiles({
       <div className="modal-flotante modal-perfiles-flotante" role="dialog" aria-modal="true">
         <div className="modal-content-box modal-perfiles-box">
           <div className="panel-header modal-perfiles-header">
-            <button
-              type="button"
-              className="modal-switch-title"
-              onClick={() => {
-                setEditPerfil(null);
-                setEditBil(null);
-                setBilNombre("");
-                setBilAtajo("");
-                setBilIcono("💳");
-                setTab((t) => (t === "perfiles" ? "billeteras" : "perfiles"));
-              }}
-              title="Clic para cambiar entre gestión de Perfiles y Billeteras"
-            >
-              <AppIcon name={tab === "perfiles" ? "perfilEngranaje" : "billetera"} size={18} />
-              <span className="modal-switch-label">
-                {tab === "perfiles" ? "Perfiles" : `Billeteras · ${perfilActual.nombre}`}
-              </span>
-              <span className="modal-switch-hint">
-                ⇄ {tab === "perfiles" ? "Billeteras" : "Perfiles"}
-              </span>
-            </button>
+            {tab === "perfiles" ? (
+              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                <AppIcon name="perfilEngranaje" size={18} />
+                <span className="modal-switch-label">Perfiles</span>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="modal-switch-title"
+                onClick={() => setTab("perfiles")}
+                title="Volver a lista de perfiles"
+              >
+                <AppIcon name="billetera" size={18} />
+                <span className="modal-switch-label">Billeteras · {perfilActual.nombre}</span>
+                <span className="modal-switch-hint">← Volver a Perfiles</span>
+              </button>
+            )}
             <button type="button" className="btn btn-secondary btn-sm" onClick={cerrarYSincronizar}>
               ✕
             </button>
@@ -263,6 +259,8 @@ export default function ModalPerfiles({
                   const mInfo = obtenerMonedaInfo(p.moneda);
                   const esOrig = dragTipo === "perfil" && dragIdx === idx;
                   const esDest = dragTipo === "perfil" && hoverIdx === idx && dragIdx !== idx;
+                  const esActivo = p.id === perfilActual.id;
+
                   return (
                     <div
                       key={p.id}
@@ -271,20 +269,40 @@ export default function ModalPerfiles({
                       onDragOver={(e) => { e.preventDefault(); if (hoverIdx !== idx) setHoverIdx(idx); }}
                       onDrop={(e) => { e.preventDefault(); void soltarReorden("perfil", idx); }}
                       onDragEnd={limpiarDrag}
-                      className={`modal-drag-row ${esOrig ? "is-origin" : ""} ${esDest ? "is-target" : ""}`}
+                      className={`modal-drag-row ${esActivo ? "is-current-active" : ""} ${esOrig ? "is-origin" : ""} ${esDest ? "is-target" : ""}`}
                     >
                       <span className="modal-row-num tabular-nums">{idx + 1}</span>
                       <div className="modal-row-body">
                         <div className="modal-row-top">
                           <strong>{p.nombre}</strong>
                           <span className="modal-badge-moneda tabular-nums">{mInfo.codigo} ({mInfo.simbolo})</span>
-                          {p.id === perfilActual.id && <span className="modal-badge-activo">Activo</span>}
+                          {esActivo && <span className="modal-badge-activo">Activo</span>}
                         </div>
                         {p.descripcion && <div className="modal-row-sub">{p.descripcion}</div>}
                       </div>
                       <div className="modal-row-actions">
-                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setEditPerfil(p); setEditNombre(p.nombre); setEditDesc(p.descripcion); setEditMoneda(mInfo.codigo); }}>✏️</button>
-                        <button type="button" className={`btn btn-danger btn-sm ${armadoKey === `p-${p.id}` ? "btn-danger-armed" : ""}`} onClick={() => void eliminarPerfil(p.id)}>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => setTab("billeteras")}
+                          title={`Gestionar billeteras de ${p.nombre}`}
+                        >
+                          <AppIcon name="billetera" size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => { setEditPerfil(p); setEditNombre(p.nombre); setEditDesc(p.descripcion); setEditMoneda(mInfo.codigo); }}
+                          title="Editar perfil"
+                        >
+                          ✏️
+                        </button>
+                        <button
+                          type="button"
+                          className={`btn btn-danger btn-sm ${armadoKey === `p-${p.id}` ? "btn-danger-armed" : ""}`}
+                          onClick={() => void eliminarPerfil(p.id)}
+                          title="Eliminar perfil"
+                        >
                           {armadoKey === `p-${p.id}` ? "⚠️" : <AppIcon name="papelera" size={13} />}
                         </button>
                       </div>
@@ -322,7 +340,7 @@ export default function ModalPerfiles({
               )}
             </>
           ) : esVacioBil && !creandoPrimeraBil ? (
-            <div className="modal-billetera-empty">
+            <div className="modal-subperfil-empty">
               <p>Este perfil aún no tiene billeteras creadas.</p>
               <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreandoPrimeraBil(true)}>
                 + Agregar billetera
@@ -332,7 +350,7 @@ export default function ModalPerfiles({
             <>
               <div className="modal-perfiles-list">
                 {billeteras.length === 0 ? (
-                  <div className="modal-billetera-empty-hint">
+                  <div className="modal-subperfil-empty-hint">
                     Al crear esta primera billetera, se generará automáticamente <strong>Principal</strong> con tus registros actuales de <strong>{perfilActual.nombre}</strong>.
                   </div>
                 ) : billeteras.map((b, idx) => {

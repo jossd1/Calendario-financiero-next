@@ -17,6 +17,8 @@ export interface AjustesAppConfig {
   mostrarMovimientosDia: boolean;
   sinLimiteHistorial: boolean;
   barraPreviewRegistro: boolean;
+  paletaSobria: boolean;
+  mostrarBotonPaletaTopbar: boolean;
   categoriaPredeterminada: string;
   alertaTopeDiario: number;
   densidad: "comoda" | "compacta";
@@ -24,8 +26,8 @@ export interface AjustesAppConfig {
   generalMostrarEvolucion: boolean;
   generalMostrarRecords: boolean;
   generalMostrarAnual: boolean;
+  generalPermitirConsolidado: boolean;
   presupuestosActivos: boolean;
-  animacionDescripcionAtajo: boolean;
   programadosActivos: boolean;
   modoPresupuesto: "base_mensual" | "por_mes";
   sumarProgramadosEnKpi: boolean;

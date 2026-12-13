@@ -29,19 +29,37 @@ export default function CategoriaListaBox({
         borderRadius: "12px",
       }}
     >
-      <h4
+      <div
         style={{
-          fontSize: "0.74rem",
-          fontWeight: 700,
-          textTransform: "uppercase",
-          letterSpacing: "0.06em",
-          marginBottom: "0.55rem",
-          paddingLeft: "6px",
-          color: colorTitulo,
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: "0.6rem",
+          padding: "0 6px",
         }}
       >
-        {titulo}
-      </h4>
+        <span
+          style={{
+            fontSize: "0.75rem",
+            fontWeight: 800,
+            textTransform: "uppercase",
+            letterSpacing: "0.08em",
+            color: colorTitulo,
+          }}
+        >
+          {titulo}
+        </span>
+        <span
+          className="tabular-nums"
+          style={{
+            fontSize: "0.72rem",
+            fontWeight: 600,
+            color: "var(--text-secondary)",
+          }}
+        >
+          {lista.length} {lista.length === 1 ? "categoría" : "categorías"}
+        </span>
+      </div>
       <ul
         style={{
           listStyle: "none",
