@@ -17,6 +17,7 @@ export interface AjustesAppConfig {
   mostrarMovimientosDia: boolean;
   sinLimiteHistorial: boolean;
   barraPreviewRegistro: boolean;
+  animacionDescripcionAtajo: boolean;
   paletaSobria: boolean;
   mostrarBotonPaletaTopbar: boolean;
   categoriaPredeterminada: string;

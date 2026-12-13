@@ -24,7 +24,6 @@ export default function VistaGeneral({
   textos,
   editModeTextos,
   onGuardarTexto,
-  onToggleConsolidado,
 }: VistaGeneralProps) {
   const [subVista, setSubVista] = useState<"panorama" | "anuales">("panorama");
   const { moneda } = datos;
@@ -64,45 +63,8 @@ export default function VistaGeneral({
               📆 Todos los Años
             </button>
           </div>
-
-          {ajustes.generalPermitirConsolidado && (
-            <div className="mode-pill-group">
-              <button
-                type="button"
-                className={`mode-pill-btn ${!datos.consolidado ? "active-fecha" : ""}`}
-                onClick={() => onToggleConsolidado(false)}
-              >
-                Solo Perfil Actual
-              </button>
-              <button
-                type="button"
-                className={`mode-pill-btn ${datos.consolidado ? "active-ver-dia" : ""}`}
-                onClick={() => onToggleConsolidado(true)}
-              >
-                🌐 Todos ({moneda})
-              </button>
-            </div>
-          )}
         </div>
       </div>
-
-      {datos.consolidado && datos.perfiles_omitidos > 0 && (
-        <div
-          style={{
-            marginBottom: "14px",
-            padding: "8px 12px",
-            borderRadius: "8px",
-            background: "rgba(56, 189, 248, 0.08)",
-            border: "1px solid rgba(56, 189, 248, 0.25)",
-            fontSize: "0.78rem",
-            color: "var(--neutral-color)",
-          }}
-        >
-          Consolidando {datos.perfiles_incluidos} perfil(es) en{" "}
-          <strong>{moneda}</strong>. Se omitieron {datos.perfiles_omitidos}{" "}
-          perfil(es) con distinta moneda para no mezclar divisas.
-        </div>
-      )}
 
       {subVista === "anuales" ? (
         <GeneralVistaAnuales
@@ -114,19 +76,6 @@ export default function VistaGeneral({
         <>
           {ajustes.generalMostrarAhorro && (
             <div className="general-stats-grid" style={{ marginBottom: "20px" }}>
-              <div className="general-mini-card">
-                <span style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
-                  Tasa de Ahorro Global
-                </span>
-                <strong
-                  className={`tabular-nums ${
-                    datos.tasa_ahorro_pct >= 0 ? "amt-in" : "amt-out"
-                  }`}
-                  style={{ fontSize: "1.35rem" }}
-                >
-                  {datos.tasa_ahorro_pct}%
-                </strong>
-              </div>
               <div className="general-mini-card">
                 <span style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
                   Ingreso Mensual Prom.
@@ -168,6 +117,19 @@ export default function VistaGeneral({
                   )}
                 </strong>
               </div>
+              <div className="general-mini-card">
+                <span style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
+                  Tasa Ahorro Prom. / Mes
+                </span>
+                <strong
+                  className={`tabular-nums ${
+                    datos.tasa_ahorro_pct >= 0 ? "amt-in" : "amt-out"
+                  }`}
+                  style={{ fontSize: "1.35rem" }}
+                >
+                  {datos.tasa_ahorro_pct}%
+                </strong>
+              </div>
             </div>
           )}
 
@@ -180,7 +142,6 @@ export default function VistaGeneral({
                 modoPrivacidad={ajustes.modoPrivacidad}
                 paletaSobria={ajustes.paletaSobria}
               />
-              
             </div>
           )}
 

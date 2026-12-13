@@ -21,6 +21,8 @@ import { useDashboardHotkeys } from "@/hooks/useDashboardHotkeys";
 import { useDashboardState } from "@/hooks/useDashboardState";
 import { useEditModeTextos } from "@/hooks/useEditModeTextos";
 import type { DashboardEstadoDTO, TransaccionDTO } from "@/types";
+import { addDaysISO, addMonthsISO } from "@/lib/format";
+import { limitarFechaAnios } from "@/lib/dashboard/periodos";
 
 export default function DashboardClient({
   initialEstado,
@@ -45,6 +47,7 @@ export default function DashboardClient({
   const [txEditando, setTxEditando] = useState<TransaccionDTO | null>(null);
   const [modoCombo, setModoCombo] = useState<"perfiles" | "billeteras">("perfiles");
   const [modoSimpleForm, setModoSimpleForm] = useState(true);
+  const [ultimoCreadoId, setUltimoCreadoId] = useState<number | null>(null);
   const [teclaPendiente, setTeclaPendiente] = useState<{ key: string; id: number } | null>(null);
 
   const consumirTeclaPendiente = useCallback(() => setTeclaPendiente(null), []);
@@ -84,11 +87,21 @@ export default function DashboardClient({
     onMoverDiaFlecha: ds.handleMoverDiaFlecha,
     onSaltoPeriodo: useCallback(
       (dir) => {
-        const destino = dir === -1 ? estado.fecha_anterior : estado.fecha_siguiente;
-        if (estado.vista === "dia") ds.setDiaSeleccionado(destino);
+        const base = ds.diaSeleccionado;
+        const rawDestino =
+          estado.vista === "anual"
+            ? addMonthsISO(base, dir * 12)
+            : estado.vista === "semana"
+            ? addDaysISO(base, dir * 7)
+            : estado.vista === "dia"
+            ? addDaysISO(base, dir)
+            : addMonthsISO(base, dir);
+        const destino = limitarFechaAnios(rawDestino, estado.ajustes.limitarAniosCalendario);
+        ds.setDiaSeleccionado(destino);
+        ds.setFocusPing((p) => p + 1);
         void ds.refrescarEstado({ fecha: destino });
       },
-      [ds, estado.fecha_anterior, estado.fecha_siguiente, estado.vista]
+      [ds, estado.ajustes.limitarAniosCalendario, estado.vista]
     ),
     onIrHoy: useCallback(() => {
       ds.setDiaSeleccionado(estado.hoy_iso);
@@ -241,6 +254,7 @@ export default function DashboardClient({
                   limitarAnios={estado.ajustes.limitarAniosCalendario}
                   fechaSeleccionada={ds.diaSeleccionado}
                   hoyIso={estado.hoy_iso}
+                  animacionDescripcion={estado.ajustes.animacionDescripcionAtajo}
                   focusPing={ds.focusPing}
                   teclaPendiente={teclaPendiente}
                   textos={estado.textos}
@@ -258,9 +272,13 @@ export default function DashboardClient({
                     void actions.handleCambiarBilletera(next.id);
                     ds.lanzarToastSutil(`${next.icono} ${next.nombre} · Perfil: ${estado.perfil_actual.nombre}`);
                   }}
-                  onModoSimpleChange={setModoSimpleForm}
-                  onRegistrarExito={async (fechaTx) => {
+                  onModoSimpleChange={setModoSimpleForm}                  
+                  onRegistrarExito={async (fechaTx, creadoId) => {
                     ds.setDiaSeleccionado(fechaTx);
+                    if (creadoId) {
+                      setUltimoCreadoId(creadoId);
+                      setTimeout(() => setUltimoCreadoId((prev) => (prev === creadoId ? null : prev)), 4500);
+                    }
                     const nuevoEstado = await ds.refrescarEstado({ vista: estado.vista, fecha: fechaTx });
                     actions.verificarAlertaTope(nuevoEstado, fechaTx);
                   }}
@@ -272,6 +290,7 @@ export default function DashboardClient({
               {estado.ajustes.mostrarMovimientosDia && (
                 <MovimientosDiaCard
                   fechaDia={ds.diaSeleccionado}
+                  ultimoCreadoId={ultimoCreadoId}
                   movimientosPeriodo={estado.movimientos_periodo}
                   categorias={estado.categorias}
                   moneda={moneda}

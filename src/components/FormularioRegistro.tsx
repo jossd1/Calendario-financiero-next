@@ -16,6 +16,7 @@ interface FormularioRegistroProps {
   categoriasIngreso: CategoriaDTO[];
   categoriaPredeterminada: string;
   barraPreviewRegistro: boolean;
+  animacionDescripcion?: boolean;
   limitarAnios: boolean;
   fechaSeleccionada: string;
   hoyIso: string;
@@ -24,7 +25,6 @@ interface FormularioRegistroProps {
   textos: TextosUI;
   editModeTextos: boolean;
   onConsumirTeclaPendiente?: () => void;
-  animacionDescripcion?: boolean;
   onGuardarTexto: (clave: string, valor: string) => void;
   onCambiarFechaSeleccionada: (fecha: string) => void;
   onMoverDiaFlecha: (deltaDias: number) => void;

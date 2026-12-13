@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { ajustesApp } from "@/db/schema";
 import type { AjustesAppConfig, TextosUI } from "@/types";
 
-export const AJUSTES_DEFECTO: AjustesAppConfig = { 
+export const AJUSTES_DEFECTO: AjustesAppConfig = {
   configVersion: 7,
   modoPrivacidad: false,
   comparativasKpi: false,
@@ -14,6 +14,9 @@ export const AJUSTES_DEFECTO: AjustesAppConfig = {
   mostrarMovimientosDia: true,
   sinLimiteHistorial: false,
   barraPreviewRegistro: true,
+  animacionDescripcionAtajo: true,
+  paletaSobria: false,
+  mostrarBotonPaletaTopbar: true,
   categoriaPredeterminada: "",
   alertaTopeDiario: 0,
   densidad: "comoda",
@@ -21,9 +24,8 @@ export const AJUSTES_DEFECTO: AjustesAppConfig = {
   generalMostrarEvolucion: true,
   generalMostrarRecords: true,
   generalMostrarAnual: true,
+  generalPermitirConsolidado: false,
   presupuestosActivos: false,
-  paletaSobria: false,
-  animacionDescripcionAtajo: true,
   programadosActivos: false,
   modoPresupuesto: "base_mensual",
   sumarProgramadosEnKpi: false,
