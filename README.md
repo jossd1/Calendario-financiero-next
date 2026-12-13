@@ -74,12 +74,12 @@ En la ejecucion pedira la contraseña postgres dos veces:
 
 En Windows:
 ```bash
-psql -U postgres -d postgres -c "CREATE DATABASE mi_base;" && psql -U postgres -d mi_base -f schema.sql
+psql -U postgres -d postgres -c "CREATE DATABASE calendario_financiero;" && psql -U postgres -d mi_base -f schema.sql
 ```
 
 En Linux:
 ```bash
-psql -h localhost -U postgres -d postgres -c "CREATE DATABASE mi_base;" && psql -h localhost -U postgres -d mi_base -f schema.sql
+psql -h localhost -U postgres -d postgres -c "CREATE DATABASE calendario_financiero;" && psql -h localhost -U postgres -d mi_base -f schema.sql
 ```
 <br>
 
