@@ -62,6 +62,7 @@ export interface DatosGeneralDTO {
   ahorro_mensual_prom: number;
   mejor_mes: { etiqueta: string; neto: number } | null;
   mes_mayor_gasto: { etiqueta: string; egresos: number } | null;
+  dia_mas_movimientos: { etiqueta: string; cantidad: number } | null;
   evolucion_mensual: EvolucionMensualItem[];
   evolucion_diaria: EvolucionDiariaItem[];
   comparativa_anual: ComparativaAnualItem[];

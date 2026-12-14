@@ -24,38 +24,31 @@ export default function GeneralRecordsSection({
             <h4 className="panel-title" style={{ fontSize: "0.95rem" }}>
               🏆 Récords y Top Categorías Históricas
             </h4>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "10px" }}>
               <div className="general-mini-card">
-                <span style={{ fontSize: "0.74rem", color: "var(--text-secondary)" }}>
-                  Mejor Mes (Ahorro)
-                </span>
-                <strong style={{ fontSize: "0.9rem" }}>
-                  {datos.mejor_mes?.etiqueta ?? "—"}
-                </strong>
+                <span style={{ fontSize: "0.74rem", color: "var(--text-secondary)" }}>Mejor Mes (Ahorro)</span>
+                <strong style={{ fontSize: "0.9rem" }}>{datos.mejor_mes?.etiqueta ?? "—"}</strong>
                 <span className={`tabular-nums amt-in ${maskClass}`} style={{ fontSize: "0.82rem" }}>
                   {datos.mejor_mes
-                    ? mostrarMontoMoneda(
-                        formatoMoneda(datos.mejor_mes.neto, moneda),
-                        ajustes.modoPrivacidad,
-                        moneda
-                      )
+                    ? mostrarMontoMoneda(formatoMoneda(datos.mejor_mes.neto, moneda), ajustes.modoPrivacidad, moneda)
                     : "—"}
                 </span>
               </div>
               <div className="general-mini-card">
-                <span style={{ fontSize: "0.74rem", color: "var(--text-secondary)" }}>
-                  Mes con Mayor Gasto
-                </span>
-                <strong style={{ fontSize: "0.9rem" }}>
-                  {datos.mes_mayor_gasto?.etiqueta ?? "—"}
-                </strong>
+                <span style={{ fontSize: "0.74rem", color: "var(--text-secondary)" }}>Mes con Mayor Gasto</span>
+                <strong style={{ fontSize: "0.9rem" }}>{datos.mes_mayor_gasto?.etiqueta ?? "—"}</strong>
                 <span className={`tabular-nums amt-out ${maskClass}`} style={{ fontSize: "0.82rem" }}>
                   {datos.mes_mayor_gasto
-                    ? mostrarMontoMoneda(
-                        formatoMoneda(datos.mes_mayor_gasto.egresos, moneda),
-                        ajustes.modoPrivacidad,
-                        moneda
-                      )
+                    ? mostrarMontoMoneda(formatoMoneda(datos.mes_mayor_gasto.egresos, moneda), ajustes.modoPrivacidad, moneda)
+                    : "—"}
+                </span>
+              </div>
+              <div className="general-mini-card">
+                <span style={{ fontSize: "0.74rem", color: "var(--text-secondary)" }}>Día con Más Movimientos</span>
+                <strong style={{ fontSize: "0.9rem" }}>{datos.dia_mas_movimientos?.etiqueta ?? "—"}</strong>
+                <span className="tabular-nums" style={{ fontSize: "0.82rem", color: "#c084fc", fontWeight: 600 }}>
+                  {datos.dia_mas_movimientos
+                    ? `${datos.dia_mas_movimientos.cantidad} movimiento(s)`
                     : "—"}
                 </span>
               </div>

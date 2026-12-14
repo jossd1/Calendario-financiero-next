@@ -50,6 +50,7 @@ export default function GeneralGraficoBolsa({
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const [arrastrando, setArrastrando] = useState(false);
 
+  
   const canvasWrapRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{ x: number; ini: number; tam: number } | null>(null);
   const hoverIdxRef = useRef<number | null>(null);

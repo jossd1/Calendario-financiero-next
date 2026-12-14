@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import EditableText from "@/components/EditableText";
 import VistaAnual from "@/components/calendario/VistaAnual";
 import VistaDia from "@/components/calendario/VistaDia";
@@ -28,13 +28,19 @@ interface CalendarioPanelProps {
   rangoHasta: string | null;
   semanasCalendario: CeldaCalendario[][] | null;
   diasSemanaVista: DiaSemanaDetalle[] | null;
-  mesesAnual: MesAnual[] | null;
+  mesesAnual: MesAnual[] | null;  
+  modoEnfoque?: boolean;
+  notchLeft?: number | null;
+  panelRef?: React.RefObject<HTMLDivElement | null>;
   transaccionesDia: TransaccionDTO[];
   categorias: CategoriaDTO[];
   alertaTopeDiario: number;
   modoPrivacidad: boolean;
   textos: TextosUI;
   editModeTextos: boolean;
+  fechaAnterior: string;
+  fechaSiguiente: string;
+  onNavegarPeriodo: (fecha: string) => void;
   onGuardarTexto: (clave: string, valor: string) => void;
   onCambiarModoClick: (modo: ModoCalendarioClick) => void;
   onAbrirBuscadorMagico: () => void;
@@ -43,6 +49,7 @@ interface CalendarioPanelProps {
   onVolverAlMes: () => void;
   onEditarTx: (tx: TransaccionDTO) => void;
   onEliminarTx: (txId: number) => Promise<void>;
+  onIrHoy: () => void;
 }
 
 export default function CalendarioPanel({
@@ -63,6 +70,13 @@ export default function CalendarioPanel({
   modoPrivacidad,
   textos,
   editModeTextos,
+  modoEnfoque,
+  notchLeft,
+  panelRef,
+  fechaAnterior,
+  fechaSiguiente,
+  onIrHoy,
+  onNavegarPeriodo,
   onGuardarTexto,
   onCambiarModoClick,
   onAbrirBuscadorMagico,
@@ -80,6 +94,8 @@ export default function CalendarioPanel({
     return mapa;
   }, [categorias]);
 
+  const [pulsado, setPulsado] = useState(false);
+  const [flashActivo, setFlashActivo] = useState(false);
   const anioActual = Number(fechaRef.slice(0, 4));
   let rangoMin: string | null = null;
   let rangoMax: string | null = null;
@@ -89,7 +105,14 @@ export default function CalendarioPanel({
   }
 
   return (
-    <div className="panel">
+    <div ref={panelRef} className={`panel ${modoEnfoque ? "panel-calendar-zen" : ""}`.trim()}>
+      {modoEnfoque && (
+        <div
+          className="calendar-zen-notch"
+          style={{ left: `${notchLeft ?? 240}px` }}
+          aria-hidden="true"
+        />
+      )}
       <div className="panel-header">
         <div
           style={{
@@ -130,10 +153,25 @@ export default function CalendarioPanel({
               />
             )}
           </h3>
-          <span className="period-badge-inline">
-            <span style={{ fontSize: "1.1rem" }}>📅</span>
-            <span>{tituloPeriodo}</span>
-          </span>
+          <div className={`period-pill-unified }`}>
+            <button type="button" className="period-pill-arrow" onClick={() => onNavegarPeriodo(fechaAnterior)} title="Periodo anterior" aria-label="Periodo anterior">‹</button>
+            <div className="period-pill-divider" />
+            <button
+              type="button"
+              className={`period-pill-center ${pulsado ? "is-pressed" : ""}`}
+              onClick={() => {
+                setPulsado(true);
+                setTimeout(() => setPulsado(false), 380);
+                onIrHoy();
+              }}
+              title="Ir a Hoy (Ctrl+I)"
+            >
+              <span>📅</span>
+              <span>{tituloPeriodo}</span>
+            </button>
+            <div className="period-pill-divider" />
+            <button type="button" className="period-pill-arrow" onClick={() => onNavegarPeriodo(fechaSiguiente)} title="Periodo siguiente" aria-label="Periodo siguiente">›</button>
+          </div>
         </div>
 
         <div

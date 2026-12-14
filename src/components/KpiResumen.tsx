@@ -3,7 +3,7 @@
 import type { CSSProperties } from "react";
 import EditableText from "@/components/EditableText";
 import { formatoMoneda, mostrarMontoMoneda } from "@/lib/monedas";
-import type { ComparativaKpiDTO, TextosUI, TopEgresoKpiDTO } from "@/types";
+import type { ComparativaKpiDTO, VistaCalendario, TextosUI, TopEgresoKpiDTO } from "@/types";
 
 interface KpiResumenProps {
   tituloPeriodo: string;
@@ -17,7 +17,10 @@ interface KpiResumenProps {
   mostrarTopEgreso: boolean;
   modoPrivacidad: boolean;
   textos: TextosUI;
+  resplandorActivo?: boolean;
+  kpiModoGeneral?: boolean;
   editModeTextos: boolean;
+  vista?: VistaCalendario;
   onGuardarTexto: (clave: string, valor: string) => void;
 }
 
@@ -27,6 +30,9 @@ export default function KpiResumen({
   totalIngresos,
   totalEgresos,
   balanceNeto,
+  resplandorActivo,
+  kpiModoGeneral,
+  vista,
   comparativaKpi,
   topEgresoKpi,
   mostrarComparativa,
@@ -61,8 +67,11 @@ export default function KpiResumen({
     );
   };
 
+  const claseGlow =
+    resplandorActivo && (vista === "general" || kpiModoGeneral) ? "glow-kpi-general" : "";
+
   return (
-    <section className={`kpi-grid ${mostrarCuartoKpi ? "kpi-grid-4" : ""}`}>
+    <section className={`kpi-grid ${mostrarCuartoKpi ? "kpi-grid-4" : ""} ${claseGlow}`.trim()}>
       <article className="kpi-card">
         <div className="kpi-card-top">
           <span className="kpi-title">

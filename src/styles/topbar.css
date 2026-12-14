@@ -211,4 +211,14 @@
     background-color: var(--bg-surface-hover);
     color: var(--text-primary);
   }
+
+  .is-zen-mode .topbar { background: transparent; backdrop-filter: none; border-bottom-color: transparent; pointer-events: none; }
+  .is-zen-mode .topbar-left > *:not(.btn-zen-orbit),
+  .is-zen-mode .topbar-actions { opacity: 0; pointer-events: none; }
+  .is-zen-mode .btn-zen-orbit {
+    pointer-events: auto;
+    background-color: rgba(56, 189, 248, 0.16);
+    border-color: var(--neutral-color);
+    color: var(--neutral-color);
+  }
 }

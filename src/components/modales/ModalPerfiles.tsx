@@ -276,7 +276,7 @@ export default function ModalPerfiles({
                         <div className="modal-row-top">
                           <strong>{p.nombre}</strong>
                           <span className="modal-badge-moneda tabular-nums">{mInfo.codigo} ({mInfo.simbolo})</span>
-                          {esActivo && <span className="modal-badge-activo">Activo</span>}
+                          {esActivo && <span className="modal-badge-activo">En uso</span>}
                         </div>
                         {p.descripcion && <div className="modal-row-sub">{p.descripcion}</div>}
                       </div>

@@ -74,7 +74,7 @@ export async function compilarDatosGenerales(
   let totalIngresos = 0;
   let totalEgresos = 0;
   const porMes = new Map<string, { etiqueta: string; ingresos: number; egresos: number }>();
-  const porDia = new Map<string, { ingresos: number; egresos: number }>();
+  const porDia = new Map<string, { ingresos: number; egresos: number; cantidad: number }>();
   const porAnio = new Map<
     number,
     {
@@ -133,10 +133,8 @@ export async function compilarDatosGenerales(
       );
       egresosPorCat.set(r.categoria, (egresosPorCat.get(r.categoria) ?? 0) + monto);
     }
-    const bucketDia = porDia.get(fechaIso) ?? { ingresos: 0, egresos: 0 };
-    if (r.tipo === "ingreso") bucketDia.ingresos += monto;
-    else bucketDia.egresos += monto;
-    porDia.set(fechaIso, bucketDia);
+    const bucketDia = porDia.get(fechaIso) ?? { ingresos: 0, egresos: 0, cantidad: 0 };
+    bucketDia.cantidad += 1;
 
     porMes.set(mesKey, bucketMes);
     porAnio.set(anio, bucketAnio);
@@ -161,6 +159,14 @@ export async function compilarDatosGenerales(
         acumulado: Number(acumuladoDia.toFixed(2)),
       };
     });
+  
+  let diaMasMovimientos: { etiqueta: string; cantidad: number } | null = null;
+  for (const d of evolucionDiaria) {
+    const cant = porDia.get(d.fecha_iso)?.cantidad ?? 0;
+    if (!diaMasMovimientos || cant > diaMasMovimientos.cantidad) {
+      diaMasMovimientos = { etiqueta: d.etiqueta, cantidad: cant };
+    }
+  }
   let mejorMes: { etiqueta: string; neto: number } | null = null;
   let mesMayorGasto: { etiqueta: string; egresos: number } | null = null;
 
@@ -274,6 +280,7 @@ export async function compilarDatosGenerales(
     moneda,
     perfiles_incluidos: perfilIdsIncluidos.length,
     perfiles_omitidos: perfilesOmitidos,
+    dia_mas_movimientos: diaMasMovimientos,
     tasa_ahorro_pct:
       totalIngresos > 0
         ? Number(((netoTotal / totalIngresos) * 100).toFixed(1))

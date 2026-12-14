@@ -69,6 +69,7 @@ export default function DashboardModales({
   onToastSutil,
 }: DashboardModalesProps) {
   const anioVista = Number(estado.fecha_ref.slice(0, 4)) || new Date().getFullYear();
+  const mesVista = Number(estado.fecha_ref.slice(5, 7)) || new Date().getMonth() + 1;
   const moneda = estado.perfil_actual.moneda;
 
   return (
@@ -76,6 +77,7 @@ export default function DashboardModales({
       <ModalBuscadorMagico
         abierto={modalBuscadorAbierto}
         anioVista={anioVista}
+        mesVista={mesVista}
         limitarAnios={estado.ajustes.limitarAniosCalendario}
         onCerrar={onCerrarBuscador}
         onNavegar={onSaltoMagico}

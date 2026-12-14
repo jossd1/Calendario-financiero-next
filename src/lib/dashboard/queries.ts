@@ -1,4 +1,4 @@
-import { and, between, desc, eq, gt } from "drizzle-orm";
+import { and, sql, between, desc, eq, gt } from "drizzle-orm";
 import { db } from "@/db";
 import { transacciones } from "@/db/schema";
 import { obtenerAjustesApp } from "@/lib/ajustes";
@@ -31,7 +31,7 @@ import {
   obtenerHoyPeruISO,
   parseIsoDateParts,
 } from "@/lib/format";
-import { obtenerMonedaInfo } from "@/lib/monedas";
+import { formatoMoneda, obtenerMonedaInfo } from "@/lib/monedas";
 import { obtenerCategoriasPerfil, obtenerPerfilActivo } from "@/lib/perfil";
 import { obtenerBilleterasPerfil } from "@/lib/billeteras";
 import type {
@@ -297,6 +297,62 @@ export async function compilarEstadoDashboard(
     incluirPendientes: ajustes.programadosActivos,
   });
 
+  let kpiGeneral: DashboardEstadoDTO["kpi_general"] = null;
+  if (vista !== "general") {
+    const condGen = [
+      eq(transacciones.perfil_id, perfilActual.id),
+      eq(transacciones.eliminado, false),
+      gt(transacciones.monto, "0"),
+    ];
+    if (billeteraActivaId) {
+      condGen.push(eq(transacciones.billetera_id, billeteraActivaId));
+    }
+    if (ajustes.programadosActivos && !ajustes.sumarProgramadosEnKpi) {
+      condGen.push(eq(transacciones.estado, "pagado"));
+    }
+    const resumenRows = await db
+      .select({
+        tipo: transacciones.tipo,
+        categoria: transacciones.categoria,
+        suma: sql<string>`SUM(${transacciones.monto})`,
+        cant: sql<number>`COUNT(*)::int`,
+      })
+      .from(transacciones)
+      .where(and(...condGen))
+      .groupBy(transacciones.tipo, transacciones.categoria);
+
+    let gIng = 0;
+    let gEgr = 0;
+    let topCat: { categoria: string; monto: number; cantidad: number } | null = null;
+    for (const r of resumenRows) {
+      const m = Number(r.suma) || 0;
+      if (r.tipo === "ingreso") gIng += m;
+      else {
+        gEgr += m;
+        if (!topCat || m > topCat.monto) {
+          topCat = { categoria: r.categoria, monto: m, cantidad: Number(r.cant) || 0 };
+        }
+      }
+    }
+    const catMeta = topCat ? todas.find((c) => c.nombre === topCat.categoria) : undefined;
+    kpiGeneral = {
+      total_ingresos: Number(gIng.toFixed(2)),
+      total_egresos: Number(gEgr.toFixed(2)),
+      balance_neto: Number((gIng - gEgr).toFixed(2)),
+      top_egreso_kpi:
+        ajustes.kpiTopEgreso && topCat && gEgr > 0
+          ? {
+              categoria: topCat.categoria,
+              color: catMeta?.color ?? "#f59e0b",
+              monto: Number(topCat.monto.toFixed(2)),
+              monto_fmt: formatoMoneda(topCat.monto, moneda),
+              porcentaje: Number(((topCat.monto / gEgr) * 100).toFixed(1)),
+              cantidad: topCat.cantidad,
+            }
+          : null,
+    };
+  }
+
   return {
     perfiles,
     perfil_actual: perfilActual,
@@ -304,6 +360,7 @@ export async function compilarEstadoDashboard(
     billetera_activa_id: billeteraActivaId,
     vista,
     fecha_ref: fechaRef,
+    kpi_general: kpiGeneral,
     fecha_anterior: fechaAnterior,
     fecha_siguiente: fechaSiguiente,
     hoy_iso: hoyIso,

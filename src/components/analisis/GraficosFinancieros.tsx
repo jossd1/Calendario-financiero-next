@@ -51,6 +51,11 @@ interface GraficosFinancierosProps {
   modoPrivacidad: boolean;
   paletaSobria: boolean;
   textos: TextosUI;
+  desgloseIngresos: DesgloseCategoria[];
+  totalIngresos: number;
+  totalEgresos: number;
+  diasRango: number;
+  mostrarComparativa?: boolean;
   editModeTextos: boolean;
   onGuardarTexto: (clave: string, valor: string) => void;
 }
@@ -62,12 +67,18 @@ export default function GraficosFinancieros({
   colorPorCategoria,
   modoPrivacidad,
   paletaSobria,
+  desgloseIngresos,
+  totalIngresos,
+  totalEgresos,
+  diasRango,
+  mostrarComparativa = true,
   textos,
   editModeTextos,
   onGuardarTexto,
 }: GraficosFinancierosProps) {
   const [modoFlujo, setModoFlujo] = useState<"barras" | "acumulado">("barras");
   const [hoveredCat, setHoveredCat] = useState<string | null>(null);
+  const [tipoCategoria, setTipoCategoria] = useState<"egreso" | "ingreso">("egreso");
   const { simbolo } = obtenerMonedaInfo(moneda);
 
   const colorDeCategoria = (nombre: string, idx: number) =>
@@ -174,59 +185,63 @@ export default function GraficosFinancieros({
     },
   };
 
-  const totalEgresos = desgloseEgresos.reduce((acc, item) => acc + item.monto, 0);
-  const top1 = desgloseEgresos[0] ?? null;
-  const top2 = desgloseEgresos[1] ?? null;
-  const restoMonto = top1 ? Math.max(0, totalEgresos - top1.monto) : 0;
-  const restoPct = top1 ? Math.max(0, 100 - top1.porcentaje).toFixed(1) : "0.0";
+  const esEgreso = tipoCategoria === "egreso";
+  const listaActiva = esEgreso ? desgloseEgresos : desgloseIngresos;
+  const totalActivo = esEgreso ? totalEgresos : totalIngresos;
+  const promedioDiario = totalActivo / Math.max(1, diasRango);
+  const top1 = listaActiva[0] ?? null;
+  const pctSobreIngresos = esEgreso && totalIngresos > 0 ? ((totalEgresos / totalIngresos) * 100).toFixed(1) : null;
   const fraseResumen = top1
-    ? top2
-      ? `${top1.categoria} y ${top2.categoria} concentran el ${Math.min(100, top1.porcentaje + top2.porcentaje).toFixed(1)}% del total registrado.`
-      : `${top1.categoria} concentra el ${top1.porcentaje}% del total registrado.`
+    ? `${top1.categoria} concentra el ${top1.porcentaje}% de tus ${esEgreso ? "salidas" : "entradas"}${pctSobreIngresos ? ` (${pctSobreIngresos}% de tus ingresos)` : ""}.`
     : "";
 
   return (
     <div className="charts-stack" style={{ marginTop: "16px" }}>
-      <article className="analysis-subcard">
-        <div className="panel-header">
-          <h3 className="panel-title">
-            <EditableText clave="tituloGraficoBarras" textos={textos} editMode={editModeTextos} onGuardarTexto={onGuardarTexto} />
-          </h3>
-          <div className="mode-pill-group">
-            <button type="button" onClick={() => setModoFlujo("barras")} className={`mode-pill-btn ${modoFlujo === "barras" ? "active-ver-dia" : ""}`}>
-              Barras
-            </button>
-            <button type="button" onClick={() => setModoFlujo("acumulado")} className={`mode-pill-btn ${modoFlujo === "acumulado" ? "active-ver-dia" : ""}`}>
-              Acumulado
-            </button>
+      {mostrarComparativa && (
+        <article className="analysis-subcard">
+          <div className="panel-header">
+            <h3 className="panel-title">
+              <EditableText clave="tituloGraficoBarras" textos={textos} editMode={editModeTextos} onGuardarTexto={onGuardarTexto} />
+            </h3>
+            <div className="mode-pill-group">
+              <button type="button" onClick={() => setModoFlujo("barras")} className={`mode-pill-btn ${modoFlujo === "barras" ? "active-ver-dia" : ""}`}>Barras</button>
+              <button type="button" onClick={() => setModoFlujo("acumulado")} className={`mode-pill-btn ${modoFlujo === "acumulado" ? "active-ver-dia" : ""}`}>Acumulado</button>
+            </div>
           </div>
-        </div>
-        <div className="chart-wrapper">
-          {modoFlujo === "barras" ? <Bar data={barData} options={barOptions} /> : <Line data={lineData} options={lineOptions} />}
-        </div>
-      </article>
+          <div className="chart-wrapper">
+            {modoFlujo === "barras" ? <Bar data={barData} options={barOptions} /> : <Line data={lineData} options={lineOptions} />}
+          </div>
+        </article>
+      )}
 
       <article className="cat-dual-card">
         <header className="cat-dual-head">
-          <div className="cat-dual-title-wrap">
-            <span className="cat-dual-icon" aria-hidden="true">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-                <path d="M4 7h16M4 12h16M4 17h12" />
-              </svg>
+          <button
+            type="button"
+            className="cat-title-btn"
+            onClick={() => { setHoveredCat(null); setTipoCategoria((t) => (t === "egreso" ? "ingreso" : "egreso")); }}
+            title="Clic para alternar entre Egresos e Ingresos"
+          >
+            <span className={`cat-dual-icon ${esEgreso ? "" : "is-in"}`} aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h12" /></svg>
             </span>
-            <h3 className="panel-title">
-              <EditableText clave="tituloGraficoDona" textos={textos} editMode={editModeTextos} onGuardarTexto={onGuardarTexto} />
-            </h3>
-          </div>
+            <span className="panel-title">
+              {esEgreso ? (
+                <EditableText clave="tituloGraficoDona" textos={textos} editMode={editModeTextos} onGuardarTexto={onGuardarTexto} />
+              ) : (
+                "Ingresos por Categoría (%)"
+              )}
+            </span>
+          </button>
           <span className="cat-dual-badge tabular-nums">
-            {desgloseEgresos.length} {desgloseEgresos.length === 1 ? "categoría" : "categorías"}
+            {listaActiva.length} {listaActiva.length === 1 ? "categoría" : "categorías"}
           </span>
         </header>
 
-        {desgloseEgresos.length > 0 ? (
+        {listaActiva.length > 0 ? (
           <div className="cat-dual-body">
             <div className="cat-dual-left">
-              {desgloseEgresos.map((item, idx) => {
+              {listaActiva.map((item, idx) => {
                 const colorCat = colorDeCategoria(item.categoria, idx);
                 const dimmed = hoveredCat !== null && hoveredCat !== item.categoria;
                 return (
@@ -239,17 +254,10 @@ export default function GraficosFinancieros({
                     onBlur={() => setHoveredCat(null)}
                     className={`cat-dual-line ${dimmed ? "is-dimmed" : ""}`}
                   >
-                    <span className="cat-dual-name">
-                      <span className="cat-color-dot" style={{ backgroundColor: colorCat }} />
-                      <span>{item.categoria}</span>
-                    </span>
-                    <div className="cat-dual-track">
-                      <div className="cat-dual-fill" style={{ width: `${item.porcentaje}%`, backgroundColor: colorCat }} />
-                    </div>
+                    <span className="cat-dual-name"><span className="cat-color-dot" style={{ backgroundColor: colorCat }} /><span>{item.categoria}</span></span>
+                    <div className="cat-dual-track"><div className="cat-dual-fill" style={{ width: `${item.porcentaje}%`, backgroundColor: colorCat }} /></div>
                     <div className="cat-dual-metrics tabular-nums">
-                      <span className={`cat-dual-amount ${modoPrivacidad ? "privacy-dots" : ""}`}>
-                        {mostrarMontoMoneda(item.monto_fmt, modoPrivacidad, moneda)}
-                      </span>
+                      <span className={`cat-dual-amount ${modoPrivacidad ? "privacy-dots" : ""}`}>{mostrarMontoMoneda(item.monto_fmt, modoPrivacidad, moneda)}</span>
                       <span className="cat-dual-pct">({item.porcentaje}%)</span>
                     </div>
                   </div>
@@ -258,23 +266,23 @@ export default function GraficosFinancieros({
             </div>
 
             <aside className="cat-dual-right">
-              <div className="cat-dual-rtop">
-                <span className="cat-dual-kicker">Total de egresos</span>
-                <div className={`cat-dual-total tabular-nums ${modoPrivacidad ? "privacy-dots" : ""}`}>
-                  {mostrarMontoMoneda(formatoMoneda(totalEgresos, moneda), modoPrivacidad, moneda)}
+              <div className="hero-stat-block">
+                <span className="cat-dual-kicker">{esEgreso ? "Gasto promedio diario" : "Ingreso promedio diario"}</span>
+                <div className="hero-num-wrap">
+                  <span className={`cat-dual-total tabular-nums ${modoPrivacidad ? "privacy-dots" : ""}`}>
+                    {mostrarMontoMoneda(formatoMoneda(promedioDiario, moneda), modoPrivacidad, moneda)}
+                  </span>
+                  <span className="hero-sub">/ día</span>
                 </div>
                 <p className="cat-dual-desc">{fraseResumen}</p>
                 <div className="cat-dual-mix-bar" aria-hidden="true">
-                  {desgloseEgresos.map((item, idx) => {
-                    const segDimmed = hoveredCat !== null && hoveredCat !== item.categoria;
-                    return (
-                      <span
-                        key={item.categoria}
-                        className={`cat-dual-mix-seg ${segDimmed ? "is-dimmed" : ""}`}
-                        style={{ width: `${item.porcentaje}%`, backgroundColor: colorDeCategoria(item.categoria, idx) }}
-                      />
-                    );
-                  })}
+                  {listaActiva.map((item, idx) => (
+                    <span
+                      key={item.categoria}
+                      className={`cat-dual-mix-seg ${hoveredCat !== null && hoveredCat !== item.categoria ? "is-dimmed" : ""}`}
+                      style={{ width: `${item.porcentaje}%`, backgroundColor: colorDeCategoria(item.categoria, idx) }}
+                    />
+                  ))}
                 </div>
               </div>
 
@@ -284,16 +292,16 @@ export default function GraficosFinancieros({
                   <span>{top1 ? `${top1.categoria} (${top1.porcentaje}%)` : "—"}</span>
                 </div>
                 <div className="cat-dual-rrow">
-                  <span>Resto de categorías</span>
-                  <span className={`tabular-nums ${modoPrivacidad ? "privacy-dots" : ""}`}>
-                    {mostrarMontoMoneda(formatoMoneda(restoMonto, moneda), modoPrivacidad, moneda)} ({restoPct}%)
+                  <span>Total del periodo</span>
+                  <span className={`tabular-nums ${esEgreso ? "amt-out" : "amt-in"} ${modoPrivacidad ? "privacy-dots" : ""}`}>
+                    {mostrarMontoMoneda(formatoMoneda(totalActivo, moneda), modoPrivacidad, moneda)}
                   </span>
                 </div>
               </div>
             </aside>
           </div>
         ) : (
-          <div className="empty-state">No hay egresos en este periodo.</div>
+          <div className="empty-state">No hay {esEgreso ? "egresos" : "ingresos"} en este periodo.</div>
         )}
       </article>
     </div>

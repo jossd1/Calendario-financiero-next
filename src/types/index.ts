@@ -11,6 +11,7 @@ export interface AjustesAppConfig {
   modoPrivacidad: boolean;
   comparativasKpi: boolean;
   kpiTopEgreso: boolean;
+  kpiResplandorVistas: boolean;
   vistaSemanal: boolean;
   vistaGeneral: boolean;
   limitarAniosCalendario: boolean;
@@ -18,6 +19,7 @@ export interface AjustesAppConfig {
   sinLimiteHistorial: boolean;
   barraPreviewRegistro: boolean;
   animacionDescripcionAtajo: boolean;
+  analisisMostrarComparativa: boolean;
   paletaSobria: boolean;
   mostrarBotonPaletaTopbar: boolean;
   categoriaPredeterminada: string;
@@ -172,6 +174,13 @@ export interface AnalisisResultadoDTO {
   desglose_ingresos_pct: DesgloseCategoria[];
 }
 
+export interface KpiGeneralResumenDTO {
+  total_ingresos: number;
+  total_egresos: number;
+  balance_neto: number;
+  top_egreso_kpi: TopEgresoKpiDTO | null;
+}
+
 export interface DashboardEstadoDTO {
   perfiles: PerfilDTO[];
   perfil_actual: PerfilDTO;
@@ -189,6 +198,7 @@ export interface DashboardEstadoDTO {
   total_egresos: number;
   balance_neto: number;
   comparativa_kpi: ComparativaKpiDTO | null;
+  kpi_general?: KpiGeneralResumenDTO | null;
   top_egreso_kpi: TopEgresoKpiDTO | null;
   categorias: CategoriaDTO[];
   categorias_egreso: CategoriaDTO[];

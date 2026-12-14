@@ -21,6 +21,9 @@ interface TopbarProps {
   mostrarBotonPaletaTopbar: boolean;
   authPinActivo: boolean;
   textos: TextosUI;
+  modoEnfoque?: boolean;
+  onToggleModoEnfoque?: () => void;
+  zenBtnRef?: React.RefObject<HTMLButtonElement | null>;
   editModeTextos: boolean;
   onGuardarTexto: (clave: string, valor: string) => void;
   onTogglePrivacidad: () => void;
@@ -49,10 +52,13 @@ export default function Topbar({
   programadosActivos,
   modoPrivacidad,
   paletaSobria,
+  modoEnfoque,
+  zenBtnRef,
   mostrarBotonPaletaTopbar,
   authPinActivo,
   textos,
   editModeTextos,
+  onToggleModoEnfoque,
   onGuardarTexto,
   onTogglePrivacidad,
   onTogglePaletaSobria,
@@ -136,20 +142,19 @@ export default function Topbar({
             />
           </div>          
 
-          {mostrarBotonPaletaTopbar && (
-            <button
-              type="button"
-              onClick={onTogglePaletaSobria}
-              className={`topbar-palette-btn ${paletaSobria ? "is-active" : ""}`}
-              title="Alternar paleta sobria oscura"
-              aria-label="Alternar paleta sobria oscura"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none" />
-              </svg>
-            </button>
-          )}
+          <button
+            ref={zenBtnRef}
+            type="button"
+            onClick={onToggleModoEnfoque}
+            className={`topbar-palette-btn btn-zen-orbit ${modoEnfoque ? "is-active" : ""}`}
+            title="Modo Enfoque (clic o Esc para entrar/salir)"
+            aria-label="Alternar Modo Enfoque"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none" />
+            </svg>
+          </button>
         </div>
 
         <div className="topbar-actions">

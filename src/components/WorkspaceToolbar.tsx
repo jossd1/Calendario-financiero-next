@@ -7,7 +7,10 @@ interface WorkspaceToolbarProps {
   tituloPeriodo: string;
   fechaAnterior: string;
   fechaSiguiente: string;
+  etiquetaContextoGeneral?: string;
   vistaSemanalActiva: boolean;
+  kpiModoGeneral?: boolean;
+  onToggleKpiModoGeneral?: () => void;
   onCambiarVista: (vista: VistaCalendario) => void;
   onNavegarPeriodo: (fecha: string) => void;
   onIrHoy: () => void;
@@ -19,9 +22,12 @@ export default function WorkspaceToolbar({
   fechaAnterior,
   fechaSiguiente,
   vistaSemanalActiva,
+  etiquetaContextoGeneral,
   onCambiarVista,
   onNavegarPeriodo,
   onIrHoy,
+  kpiModoGeneral,
+  onToggleKpiModoGeneral, 
 }: WorkspaceToolbarProps) {
   return (
     <section className="workspace-toolbar">
@@ -77,33 +83,17 @@ export default function WorkspaceToolbar({
       </div>
 
       {vista !== "general" ? (
-        <div className="period-controls">
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => onNavegarPeriodo(fechaAnterior)}
-          >
-            Anterior
-          </button>
-          <span className="period-label">{tituloPeriodo}</span>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => onNavegarPeriodo(fechaSiguiente)}
-          >
-            Siguiente
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            onClick={onIrHoy}
-          >
-            Hoy
-          </button>
-        </div>
+        <button
+          type="button"
+          className={`btn btn-sm ${kpiModoGeneral ? "btn-kpi-general-active" : "btn-secondary"}`}
+          onClick={onToggleKpiModoGeneral}
+          title={kpiModoGeneral ? "Volver KPIs al periodo actual" : "Ver KPIs en Histórico General"}
+        >
+          {kpiModoGeneral ? "🌐 KPIs: General" : "Ver General"}
+        </button>
       ) : (
         <span className="period-badge-inline">
-          🌐 Historial Acumulado Total
+          {etiquetaContextoGeneral || "🌐 Histórico General"}
         </span>
       )}
     </section>

@@ -36,29 +36,34 @@ export default function SeccionApariencia({
   };
 
   return (
-    <AjustesCard titulo="Vistas y Tarjetas KPI">
+    <AjustesCard titulo="Vistas, Tarjetas KPI y Gráficos">
       <AjustesToggleRow
-        titulo="4to KPI: Categoría Top Egreso"
+        titulo="4to KPI: Categoría Mayor Egreso"
         descripcion="Muestra la categoría con mayor gasto del periodo (se oculta si no hay egresos)."
         badge="Activo"
         checked={ajustes.kpiTopEgreso}
         onChange={(v) => void onActualizarConfig({ kpiTopEgreso: v })}
       />
-
       <AjustesToggleRow
-        titulo="Paleta Sobria Oscura"
-        descripcion="Tema suave sin fatiga visual para toda la aplicación y gráficos."
+        titulo="Resplandor Dinámico de KPIs según Vista"
+        descripcion="Emite un halo sutil en los contornos de los KPIs acorde a Día, Semana, Mes o Año."
         badge="Activo"
-        checked={ajustes.paletaSobria}
-        onChange={(v) => void onActualizarConfig({ paletaSobria: v })}
+        checked={ajustes.kpiResplandorVistas}
+        onChange={(v) => void onActualizarConfig({ kpiResplandorVistas: v })}
       />
-
       <AjustesToggleRow
         titulo="Indicadores Comparativos en KPIs"
         descripcion="Muestra variación porcentual y diferencia respecto al periodo anterior."
         badge="Activo"
         checked={ajustes.comparativasKpi}
         onChange={(v) => void onActualizarConfig({ comparativasKpi: v })}
+      />
+      <AjustesToggleRow
+        titulo="Gráfico Comparativa Ingresos vs Egresos"
+        descripcion="Muestra u oculta el gráfico de barras/flujo acumulado en la sección de Análisis."
+        badge="Activo"
+        checked={ajustes.analisisMostrarComparativa}
+        onChange={(v) => void onActualizarConfig({ analisisMostrarComparativa: v })}
       />
       <AjustesToggleRow
         titulo="Vista Semanal (Semana)"
@@ -69,13 +74,20 @@ export default function SeccionApariencia({
       />
       <AjustesToggleRow
         titulo="Limitar Años del Calendario (2000–3000)"
-        descripcion="Evita saltar a años fuera del rango 2000–3000. Desactívalo si necesitas otras fechas."
+        descripcion="Evita saltar a años fuera del rango 2000–3000. Desactívalo para digitar cualquier año en la Lupa."
         badge="Activo"
         checked={ajustes.limitarAniosCalendario}
         onChange={(v) =>
           void onActualizarConfig({ limitarAniosCalendario: v })
         }
-      />      
+      />
+      <AjustesToggleRow
+        titulo="Paleta Sobria Oscura"
+        descripcion="Tema suave sin fatiga visual para toda la aplicación y gráficos."
+        badge="Activo"
+        checked={ajustes.paletaSobria}
+        onChange={(v) => void onActualizarConfig({ paletaSobria: v })}
+      />
       <AjustesToggleRow
         titulo="Barra de Vista Previa en Registro"
         descripcion="Muestra la barra de atajo en Modo Completo que se colorea al detectar un atajo."
@@ -85,16 +97,15 @@ export default function SeccionApariencia({
           void onActualizarConfig({ barraPreviewRegistro: v })
         }
       />
-
       <AjustesToggleRow
         titulo="Animación de Descripción en Atajo"
         descripcion="Despliega suavemente la descripción detectada tras el espacio (ej. d12al cena)."
         badge="Activo"
         checked={ajustes.animacionDescripcionAtajo}
-        onChange={(v) => void onActualizarConfig({ animacionDescripcionAtajo: v })}
+        onChange={(v) =>
+          void onActualizarConfig({ animacionDescripcionAtajo: v })
+        }
       />
-
-      
       <AjustesToggleRow
         titulo="Tarjeta de Movimientos del Día"
         descripcion="Muestra los movimientos del día seleccionado debajo del registro rápido."

@@ -16,6 +16,8 @@ export const AJUSTES_DEFECTO: AjustesAppConfig = {
   barraPreviewRegistro: true,
   animacionDescripcionAtajo: true,
   paletaSobria: false,
+  kpiResplandorVistas: true,
+  analisisMostrarComparativa: true,
   mostrarBotonPaletaTopbar: true,
   categoriaPredeterminada: "",
   alertaTopeDiario: 0,

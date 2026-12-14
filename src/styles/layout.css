@@ -459,8 +459,71 @@
   .ver-mes-day-divider { background-color: rgba(255, 255, 255, 0.025); border-top: 1px solid var(--border-strong); }
   .ver-mes-day-tag { font-size: 0.76rem; font-weight: 700; color: var(--text-primary); letter-spacing: 0.02em; }
 
-  @keyframes fadeGlowCreated {
+  .period-pill-unified {
+    display: inline-flex; align-items: center; border-radius: 11px; padding: 2px 3px;
+    background: rgba(56, 189, 248, 0.09); border: 1.5px solid rgba(56, 189, 248, 0.32); color: var(--neutral-color);
+    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  }
+  .period-pill-unified.is-general-active {
+    background: linear-gradient(135deg, rgba(2, 132, 199, 0.48) 0%, rgba(16, 185, 129, 0.48) 100%);
+    border-color: rgba(16, 185, 129, 0.65); color: #ffffff;
+  }
+  .period-pill-arrow {
+    width: 28px; height: 28px; border: none; background: transparent; color: inherit;
+    opacity: 0.78; font-size: 1.15rem; line-height: 1; cursor: pointer; border-radius: 7px;
+    display: inline-flex; align-items: center; justify-content: center; transition: background-color 0.14s ease, opacity 0.14s ease;
+  }
+  .period-pill-arrow:hover { opacity: 1; background-color: rgba(255, 255, 255, 0.08); }
+  .period-pill-divider { width: 1px; height: 18px; background-color: rgba(56, 189, 248, 0.24); flex-shrink: 0; }
+  .period-pill-unified.is-general-active .period-pill-divider { background-color: rgba(255, 255, 255, 0.28); }
+  .period-pill-center {
+    position: relative; 
+    overflow: hidden;
+    border: none; background: transparent; color: inherit; padding: 4px 12px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-display);
+    font-size: 1.02rem; font-weight: 700; border-radius: 7px;
+  }
+  .period-pill-center {
+  position: relative;
+  border-radius: 7px;
+  transition: background 0.45s cubic-bezier(0.16, 1, 0.3, 1), color 0.35s ease, box-shadow 0.45s ease;
+}
+.period-pill-center.is-pressed {
+  background: linear-gradient(135deg, rgba(2, 132, 199, 0.48) 0%, rgba(16, 185, 129, 0.48) 100%) !important;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.3);
+  color: #ffffff !important;
+  transition: background 0s, color 0s, box-shadow 0s;
+}
+
+  .period-pill-center:hover { background-color: rgba(255, 255, 255, 0.05); }
+
+  .glow-kpi-general .kpi-card {
+    border-color: rgba(59, 130, 246, 0.34);
+    box-shadow: 0 0 18px rgba(59, 130, 246, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+  .btn-kpi-general-active {
+    background: linear-gradient(135deg, rgba(2, 132, 199, 0.48), rgba(16, 185, 129, 0.48));
+    border-color: rgba(16, 185, 129, 0.65);
+    color: #ffffff;
+  }
+  
+  .is-zen-mode { height: 100vh; overflow: hidden; }
+  .is-zen-mode .page-container { padding-top: 0; padding-bottom: 12px; height: calc(100vh - 66px); gap: 0; }
+  .is-zen-mode .main-grid { height: 100%; align-items: stretch; }
+  .panel-calendar-zen { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: space-between; overflow: visible !important; }
+  .calendar-zen-notch {
+    position: absolute; top: -49px; width: 48px; height: 50px;
+    background-color: var(--bg-surface); border: 1px solid var(--border-hairline); border-bottom: none;
+    border-radius: 12px 12px 0 0; pointer-events: none; z-index: 35;
+  }
+  .calendar-zen-notch::before, .calendar-zen-notch::after {
+    content: ""; position: absolute; bottom: 0; width: 10px; height: 10px;
+  }
+  .calendar-zen-notch::before { left: -10px; border-bottom-right-radius: 10px; box-shadow: 4px 4px 0 2px var(--bg-surface); }
+  .calendar-zen-notch::after { right: -10px; border-bottom-left-radius: 10px; box-shadow: -4px 4px 0 2px var(--bg-surface); }
+}
+
+@keyframes fadeGlowCreated {
     0%, 75% { border-color: rgba(16, 185, 129, 0.55); box-shadow: 0 0 14px rgba(16, 185, 129, 0.2); }
     100% { border-color: transparent; box-shadow: none; }
   }
-}
