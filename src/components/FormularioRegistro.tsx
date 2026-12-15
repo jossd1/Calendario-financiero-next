@@ -126,6 +126,7 @@ export default function FormularioRegistro({
   };
 
   const handleMontoKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (montoTexto.trim() === "") {
       if (e.key === "ArrowLeft") { e.preventDefault(); onMoverDiaFlecha(-1); }
       else if (e.key === "ArrowRight") { e.preventDefault(); onMoverDiaFlecha(1); }

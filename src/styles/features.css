@@ -319,7 +319,10 @@
   .magic-top-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
   .magic-steps-left { display: flex; align-items: center; gap: 6px; }
   .magic-guide-title { display: flex; align-items: center; justify-content: center; gap: 10px; font-family: var(--font-display); font-size: 1.55rem; font-weight: 700; min-height: 2.3rem; }
-  .guide-part { color: rgba(148, 163, 184, 0.7); transition: color 0.16s ease; }
+  .guide-part-btn { background: transparent; border: none; font: inherit; cursor: pointer; padding: 2px 6px; border-radius: 6px; color: rgba(148, 163, 184, 0.7); transition: color 0.16s ease, background-color 0.15s ease; }
+  .guide-part-btn:hover { background-color: rgba(255, 255, 255, 0.05); }
+  .guide-part-btn.is-current { color: #a855f7; }
+  .guide-part-btn.is-off { color: rgba(100, 116, 139, 0.25); }
   .guide-part.is-current { color: #a855f7; }
   .guide-part.is-off { color: rgba(100, 116, 139, 0.25); }
   .guide-sep { color: rgba(100, 116, 139, 0.35); font-weight: 400; }

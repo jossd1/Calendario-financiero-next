@@ -7,7 +7,7 @@ interface WorkspaceToolbarProps {
   tituloPeriodo: string;
   fechaAnterior: string;
   fechaSiguiente: string;
-  etiquetaContextoGeneral?: string;
+  etiquetaContextoGeneral?: React.ReactNode;
   vistaSemanalActiva: boolean;
   kpiModoGeneral?: boolean;
   onToggleKpiModoGeneral?: () => void;
@@ -92,9 +92,7 @@ export default function WorkspaceToolbar({
           {kpiModoGeneral ? "🌐 KPIs: General" : "Ver General"}
         </button>
       ) : (
-        <span className="period-badge-inline">
-          {etiquetaContextoGeneral || "🌐 Histórico General"}
-        </span>
+        etiquetaContextoGeneral
       )}
     </section>
   );

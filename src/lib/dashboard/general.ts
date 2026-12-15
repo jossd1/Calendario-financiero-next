@@ -134,8 +134,11 @@ export async function compilarDatosGenerales(
       egresosPorCat.set(r.categoria, (egresosPorCat.get(r.categoria) ?? 0) + monto);
     }
     const bucketDia = porDia.get(fechaIso) ?? { ingresos: 0, egresos: 0, cantidad: 0 };
+    if (r.tipo === "ingreso") bucketDia.ingresos += monto;
+    else bucketDia.egresos += monto;
     bucketDia.cantidad += 1;
 
+    porDia.set(fechaIso, bucketDia);
     porMes.set(mesKey, bucketMes);
     porAnio.set(anio, bucketAnio);
   }

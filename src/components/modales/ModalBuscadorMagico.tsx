@@ -96,10 +96,8 @@ export default function ModalBuscadorMagico({
       if (!nA) setAnioTexto("");
     }
 
-    const activoActual = campo === "dia" ? nD : campo === "mes" ? nM : nA;
-    if (activoActual) setPaso(campo);
-    else if (paso === campo) setPaso(primerPasoActivo(nD, nM, nA));
-
+    // Regla estricta izquierda a derecha: el foco siempre va al primer campo activo
+    setPaso(primerPasoActivo(nD, nM, nA));
     setErrorCampo(false);
     setTimeout(() => inputRef.current?.focus(), 20);
   };
@@ -206,34 +204,7 @@ export default function ModalBuscadorMagico({
       <div className="modal-backdrop-blur" onClick={onCerrar} />
       <div className="modal-flotante" style={{ maxWidth: "490px" }} role="dialog" aria-modal="true">
         <div className="magic-modal-box">
-          <div className="magic-top-bar">
-            <div className="magic-steps-left">
-              <button
-                type="button"
-                onClick={() => toggleCampo("dia")}
-                className={`magic-step-pill ${incluirDia ? "is-current" : "is-off"}`}
-                title={incluirDia ? "Clic para omitir Día" : "Clic para incluir Día"}
-              >
-                Día
-              </button>
-              <button
-                type="button"
-                onClick={() => toggleCampo("mes")}
-                className={`magic-step-pill ${incluirMes ? "is-current" : "is-off"}`}
-                title={incluirMes ? "Clic para omitir Mes" : "Clic para incluir Mes"}
-              >
-                Mes
-              </button>
-              <button
-                type="button"
-                onClick={() => toggleCampo("anio")}
-                className={`magic-step-pill ${incluirAnio ? "is-current" : "is-off"}`}
-                title={incluirAnio ? "Clic para omitir Año" : "Clic para incluir Año"}
-              >
-                Año
-              </button>
-            </div>
-
+          <div style={{ display: "flex", justifyContent: "flex-end", width: "100%", marginBottom: "12px" }}>
             <button
               type="button"
               onClick={onCerrar}
@@ -246,17 +217,32 @@ export default function ModalBuscadorMagico({
           </div>
 
           <div className="magic-guide-title">
-            <span className={`guide-part ${!incluirDia ? "is-off" : paso === "dia" ? "is-current" : ""}`}>
+            <button
+              type="button"
+              onClick={() => toggleCampo("dia")}
+              className={`guide-part-btn ${!incluirDia ? "is-off" : paso === "dia" ? "is-current" : ""}`}
+              title={incluirDia ? "Clic para desactivar Día" : "Clic para activar Día"}
+            >
               {incluirDia && diaTexto ? diaTexto : "Día"}
-            </span>
+            </button>
             <span className="guide-sep">·</span>
-            <span className={`guide-part ${!incluirMes ? "is-off" : paso === "mes" ? "is-current" : ""}`}>
+            <button
+              type="button"
+              onClick={() => toggleCampo("mes")}
+              className={`guide-part-btn ${!incluirMes ? "is-off" : paso === "mes" ? "is-current" : ""}`}
+              title={incluirMes ? "Clic para desactivar Mes" : "Clic para activar Mes"}
+            >
               {incluirMes && nombreMes ? nombreMes : "Mes"}
-            </span>
+            </button>
             <span className="guide-sep">·</span>
-            <span className={`guide-part ${!incluirAnio ? "is-off" : paso === "anio" ? "is-current" : ""}`}>
+            <button
+              type="button"
+              onClick={() => toggleCampo("anio")}
+              className={`guide-part-btn ${!incluirAnio ? "is-off" : paso === "anio" ? "is-current" : ""}`}
+              title={incluirAnio ? "Clic para desactivar Año" : "Clic para activar Año"}
+            >
               {incluirAnio && anioTexto ? (limitarAnios ? `20${anioTexto}` : anioTexto) : "Año"}
-            </span>
+            </button>
           </div>
 
           <div

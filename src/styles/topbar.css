@@ -213,8 +213,10 @@
   }
 
   .is-zen-mode .topbar { background: transparent; backdrop-filter: none; border-bottom-color: transparent; pointer-events: none; }
-  .is-zen-mode .topbar-left > *:not(.btn-zen-orbit),
-  .is-zen-mode .topbar-actions { opacity: 0; pointer-events: none; }
+  .is-zen-mode .topbar-inner { position: relative; }
+  .is-zen-mode .topbar-left > *:not(.btn-zen-orbit):not(.zen-view-tabs),
+  .is-zen-mode .topbar-actions { visibility: hidden; pointer-events: none; }
+  .is-zen-mode .zen-view-tabs { position: absolute; left: 24px; top: 50%; transform: translateY(-50%); pointer-events: auto; z-index: 45; }
   .is-zen-mode .btn-zen-orbit {
     pointer-events: auto;
     background-color: rgba(56, 189, 248, 0.16);

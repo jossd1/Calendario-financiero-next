@@ -4,7 +4,7 @@ import AppIcon from "@/components/AppIcon";
 import CustomSelect, { type CustomSelectOption } from "@/components/CustomSelect";
 import EditableText from "@/components/EditableText";
 import { obtenerMonedaInfo } from "@/lib/monedas";
-import type { PerfilDTO, BilleteraDTO, TextosUI } from "@/types";
+import type { PerfilDTO, VistaCalendario, BilleteraDTO, TextosUI } from "@/types";
 
 interface TopbarProps {
   perfiles: PerfilDTO[];
@@ -21,6 +21,9 @@ interface TopbarProps {
   mostrarBotonPaletaTopbar: boolean;
   authPinActivo: boolean;
   textos: TextosUI;
+  vistaActual?: VistaCalendario;
+  vistaSemanalActiva?: boolean;
+  onCambiarVista?: (vista: VistaCalendario) => void;
   modoEnfoque?: boolean;
   onToggleModoEnfoque?: () => void;
   zenBtnRef?: React.RefObject<HTMLButtonElement | null>;
@@ -53,6 +56,9 @@ export default function Topbar({
   modoPrivacidad,
   paletaSobria,
   modoEnfoque,
+  vistaActual,
+  vistaSemanalActiva,
+  onCambiarVista,
   zenBtnRef,
   mostrarBotonPaletaTopbar,
   authPinActivo,
@@ -98,6 +104,16 @@ export default function Topbar({
     <header className="topbar">
       <div className="topbar-inner">
         <div className="topbar-left">
+          {modoEnfoque && vistaActual && onCambiarVista && (
+            <div className="view-tabs zen-view-tabs" role="tablist">
+              <button type="button" className={`view-tab ${vistaActual === "dia" ? "active" : ""}`} onClick={() => onCambiarVista("dia")}>Día</button>
+              {vistaSemanalActiva && (
+                <button type="button" className={`view-tab ${vistaActual === "semana" ? "active" : ""}`} onClick={() => onCambiarVista("semana")}>Semana</button>
+              )}
+              <button type="button" className={`view-tab ${vistaActual === "mensual" ? "active" : ""}`} onClick={() => onCambiarVista("mensual")}>Mensual</button>
+              <button type="button" className={`view-tab ${vistaActual === "anual" ? "active" : ""}`} onClick={() => onCambiarVista("anual")}>Anual</button>
+            </div>
+          )}
           <button
             type="button"
             onClick={() => { if (!editModeTextos) onResetInicio(); }}

@@ -36,7 +36,7 @@ function restarMesesISO(fechaIso: string, meses: number): string {
 }
 
 export default function GeneralGraficoBolsa({
-  evolucion,
+  evolucion = [],
   moneda,
   modoPrivacidad,
   paletaSobria,
@@ -168,7 +168,7 @@ export default function GeneralGraficoBolsa({
           const yPos = scales.y.getPixelForValue(valor);
           if (yPos < chartArea.top || yPos > chartArea.bottom) return;
           const txt = modoPrivacidad
-            ? `${simbolo} ••••"`
+            ? `${simbolo} ••••`
             : valor.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
           ctx.font = '600 11px "JetBrains Mono", monospace';
           const padX = 6;
@@ -226,14 +226,17 @@ export default function GeneralGraficoBolsa({
         {
           label: "Saldo Acumulado",
           data: visibles.map((e) => e.acumulado),
-          borderWidth: 2,
-          tension: 0.04,
+          borderWidth: 2.2,
+          tension: 0.28,
           fill: true,
-          pointRadius: visibles.length <= 24 ? 2 : 0,
-          pointHoverRadius: 5,
-          pointBackgroundColor: colorLineaUnica,
-          pointHoverBackgroundColor: colorLineaUnica,
-          pointHoverBorderColor: "#0d1322",
+          // Solo dibuja el punto con halo en el último registro; el resto de la línea queda 100% limpia
+          pointRadius: (ctx) => (ctx.dataIndex === visibles.length - 1 ? 4.5 : 0),
+          pointBackgroundColor: "#c084fc",
+          pointBorderColor: "#ffffff",
+          pointBorderWidth: 1.5,
+          pointHoverRadius: 6,
+          pointHoverBackgroundColor: "#a855f7",
+          pointHoverBorderColor: "#ffffff",
           pointHoverBorderWidth: 2,
           borderColor: (context) => {
             const { ctx, chartArea } = context.chart;
@@ -278,15 +281,24 @@ export default function GeneralGraficoBolsa({
         }
       },
       scales: {
-        x: { grid: { display: false }, ticks: { color: "#94a3b8", maxTicksLimit: 8 } },
+        x: {
+          grid: { color: "rgba(148, 163, 184, 0.05)", borderDash: [2, 4] },
+          ticks: { color: "#94a3b8", maxTicksLimit: 8 },
+        },
         y: {
           position: "right",
-          grid: { color: "rgba(148, 163, 184, 0.08)" },
+          grid: { color: "rgba(148, 163, 184, 0.06)", borderDash: [2, 4] },
           ticks: {
             color: "#94a3b8",
             font: { family: '"JetBrains Mono", monospace', size: 11 },
-            callback: (v) =>
-              modoPrivacidad ? `${simbolo} •••` : `${simbolo} ${Number(v).toLocaleString("en-US")}`,
+            callback: (v) => {
+              if (modoPrivacidad) return `${simbolo} ••••`;
+              const num = Number(v);
+              if (Math.abs(num) >= 1000) {
+                return `${(num / 1000).toFixed(2).replace(/\.00$/, "")}K`;
+              }
+              return `${simbolo} ${num.toLocaleString("en-US")}`;
+            },
           },
         },
       },
@@ -303,7 +315,7 @@ export default function GeneralGraficoBolsa({
             label: (ctx) => {
               const p = visibles[ctx.dataIndex];
               if (!p) return "";
-              if (modoPrivacidad) return `Saldo: ${simbolo} •••`;
+              if (modoPrivacidad) return `Saldo: ${simbolo} ••••`;
               return [
                 `Saldo: ${formatoMoneda(p.acumulado, moneda)}`,
                 `Ingresos: +${formatoMoneda(p.ingresos, moneda)} · Egresos: -${formatoMoneda(p.egresos, moneda)}`,
@@ -317,6 +329,10 @@ export default function GeneralGraficoBolsa({
     [modoPrivacidad, moneda, simbolo, visibles]
   );
 
+  if (evolucion.length === 0) {
+    return <div className="empty-state">No hay suficientes datos para graficar la evolución.</div>;
+  }
+
   return (
     <div>
       <div className="crypto-toolbar">
@@ -327,7 +343,7 @@ export default function GeneralGraficoBolsa({
           </strong>
           <span className={`crypto-delta tabular-nums ${deltaMonto >= 0 ? "is-up" : "is-down"} ${modoPrivacidad ? "privacy-dots" : ""}`}>
             {modoPrivacidad
-              ? `${simbolo} •••`
+              ? `${simbolo} ••••`
               : `${deltaMonto >= 0 ? "+" : ""}${formatoMoneda(deltaMonto, moneda)}${deltaPct !== null ? ` (${deltaMonto >= 0 ? "+" : ""}${deltaPct}%)` : ""}`}
           </span>
           {puntoActivo && <span className="crypto-date-pill">{puntoActivo.etiqueta}</span>}

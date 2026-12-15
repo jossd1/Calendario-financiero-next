@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import FormularioRegistro from "@/components/FormularioRegistro";
 import KpiResumen from "@/components/KpiResumen";
@@ -20,15 +20,12 @@ import { useDashboardActions } from "@/hooks/useDashboardActions";
 import { useDashboardHotkeys } from "@/hooks/useDashboardHotkeys";
 import { useDashboardState } from "@/hooks/useDashboardState";
 import { useEditModeTextos } from "@/hooks/useEditModeTextos";
-import type { DashboardEstadoDTO, TransaccionDTO } from "@/types";
-import { addDaysISO, addMonthsISO } from "@/lib/format";
+import { useModoEnfoque } from "@/hooks/useModoEnfoque";
 import { limitarFechaAnios } from "@/lib/dashboard/periodos";
+import { addDaysISO, addMonthsISO } from "@/lib/format";
+import type { DashboardEstadoDTO, TransaccionDTO } from "@/types";
 
-export default function DashboardClient({
-  initialEstado,
-}: {
-  initialEstado: DashboardEstadoDTO;
-}) {
+export default function DashboardClient({ initialEstado }: { initialEstado: DashboardEstadoDTO }) {
   const router = useRouter();
   const ds = useDashboardState(initialEstado);
   const ed = useEditModeTextos({
@@ -47,18 +44,14 @@ export default function DashboardClient({
   const [txEditando, setTxEditando] = useState<TransaccionDTO | null>(null);
   const [modoCombo, setModoCombo] = useState<"perfiles" | "billeteras">("perfiles");
   const [modoSimpleForm, setModoSimpleForm] = useState(true);
-  const [ultimoCreadoId, setUltimoCreadoId] = useState<number | null>(null);
+  const [ultimosCreadosIds, setUltimosCreadosIds] = useState<number[]>([]);
   const [kpiModoGeneral, setKpiModoGeneral] = useState(false);
-  const [modoEnfoque, setModoEnfoque] = useState(false);
-  const [notchLeft, setNotchLeft] = useState<number | null>(null);
-  const zenBtnRef = useRef<HTMLButtonElement | null>(null);
-  const calPanelRef = useRef<HTMLDivElement | null>(null);
   const [teclaPendiente, setTeclaPendiente] = useState<{ key: string; id: number } | null>(null);
 
   const consumirTeclaPendiente = useCallback(() => setTeclaPendiente(null), []);
   const { estado } = ds;
   const moneda = estado.perfil_actual.moneda;
-  const enVistaTodos = estado.billeteras.length > 0 && estado.billetera_activa_id === null;
+  const enVistaTodos = Boolean(estado.billeteras && estado.billeteras.length > 0) && !estado.billetera_activa_id;
 
   useEffect(() => {
     if (estado.billeteras.length === 0) setModoCombo("perfiles");
@@ -84,30 +77,28 @@ export default function DashboardClient({
     modalProgramadosAbierto || modalAjustesAbierto || modalBuscadorAbierto ||
     Boolean(txEditando) || ed.editModeTextos;
 
+  const zen = useModoEnfoque({
+    algunModalAbierto,
+    vista: estado.vista,
+    onSalirVistaGeneral: useCallback(() => { void ds.refrescarEstado({ vista: "mensual" }); }, [ds]),
+  });
+
   useDashboardHotkeys({
     algunModalAbierto,
     vista: estado.vista,
     enVistaTodos,
     onToggleBuscador: useCallback(() => setModalBuscadorAbierto((v) => !v), []),
     onMoverDiaFlecha: ds.handleMoverDiaFlecha,
-    onSaltoPeriodo: useCallback(
-      (dir) => {
-        const base = ds.diaSeleccionado;
-        const rawDestino =
-          estado.vista === "anual"
-            ? addMonthsISO(base, dir * 12)
-            : estado.vista === "semana"
-            ? addDaysISO(base, dir * 7)
-            : estado.vista === "dia"
-            ? addDaysISO(base, dir)
-            : addMonthsISO(base, dir);
-        const destino = limitarFechaAnios(rawDestino, estado.ajustes.limitarAniosCalendario);
-        ds.setDiaSeleccionado(destino);
-        ds.setFocusPing((p) => p + 1);
-        void ds.refrescarEstado({ fecha: destino });
-      },
-      [ds, estado.ajustes.limitarAniosCalendario, estado.vista]
-    ),
+    onSaltoPeriodo: useCallback((dir) => {
+      const base = ds.diaSeleccionado;
+      const raw = estado.vista === "anual" ? addMonthsISO(base, dir * 12)
+        : estado.vista === "semana" ? addDaysISO(base, dir * 7)
+        : estado.vista === "dia" ? addDaysISO(base, dir) : addMonthsISO(base, dir);
+      const destino = limitarFechaAnios(raw, estado.ajustes.limitarAniosCalendario);
+      ds.setDiaSeleccionado(destino);
+      ds.setFocusPing((p) => p + 1);
+      void ds.refrescarEstado({ fecha: destino });
+    }, [ds, estado.ajustes.limitarAniosCalendario, estado.vista]),
     onIrHoy: useCallback(() => {
       ds.setDiaSeleccionado(estado.hoy_iso);
       void ds.refrescarEstado({ fecha: estado.hoy_iso });
@@ -115,41 +106,30 @@ export default function DashboardClient({
     onTeclaDirecta: useCallback((key: string) => setTeclaPendiente({ key, id: Date.now() }), []),
   });
 
-  useEffect(() => {
-    if (!modoEnfoque) return;
-    const recalcular = () => {
-      if (zenBtnRef.current && calPanelRef.current) {
-        const b = zenBtnRef.current.getBoundingClientRect();
-        const c = calPanelRef.current.getBoundingClientRect();
-        setNotchLeft(Math.round(b.left - c.left - 7));
-      }
-    };
-    recalcular();
-    window.addEventListener("resize", recalcular);
-    const onEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !algunModalAbierto) setModoEnfoque(false);
-    };
-    window.addEventListener("keydown", onEsc);
-    return () => {
-      window.removeEventListener("resize", recalcular);
-      window.removeEventListener("keydown", onEsc);
-    };
-  }, [modoEnfoque, algunModalAbierto]);
+  const etiquetaContextoGeneral = enVistaTodos ? (
+    <div className="period-badge-todos-special">
+      <span className="todos-icon">🌐</span>
+      <span className="todos-title">Todos</span>
+      <span className="todos-meta">{estado.perfil_actual.nombre}</span>
+    </div>
+  ) : (() => {
+    const bil = estado.billeteras.find((b) => b.id === estado.billetera_activa_id);
+    return (
+      <div className="period-badge-inline">
+        {bil ? `${bil.icono} ${bil.nombre}: ${estado.perfil_actual.nombre}` : `👤 ${estado.perfil_actual.nombre}`}
+      </div>
+    );
+  })();
 
   return (
     <div
-      className={
-        [
-          ed.editModeTextos ? "app-edit-mode-frame" : "",
-          estado.ajustes.densidad === "compacta" ? "density-compact" : "",
-          estado.ajustes.densidad === "compacta" || modoEnfoque ? "density-compact" : "",
-          estado.ajustes.paletaSobria ? "theme-sobrio" : "",
-          enVistaTodos ? "is-billetera-todos" : "",
-          modoEnfoque ? "is-zen-mode" : "",
-          estado.ajustes.paletaSobria ? "theme-sobrio" : "",
-          enVistaTodos ? "is-billetera-todos" : "",
-        ].filter(Boolean).join(" ") || undefined
-      }
+      className={[
+        ed.editModeTextos ? "app-edit-mode-frame" : "",
+        estado.ajustes.densidad === "compacta" ? "density-compact" : "",
+        estado.ajustes.paletaSobria ? "theme-sobrio" : "",
+        enVistaTodos ? "is-billetera-todos" : "",
+        zen.modoEnfoque ? "is-zen-mode" : "",
+      ].filter(Boolean).join(" ") || undefined}
     >
       <Topbar
         perfiles={estado.perfiles}
@@ -157,8 +137,11 @@ export default function DashboardClient({
         billeteras={estado.billeteras}
         billeteraActivaId={estado.billetera_activa_id}
         modoCombo={modoCombo}
-        modoEnfoque={modoEnfoque}
-        zenBtnRef={zenBtnRef}
+        modoEnfoque={zen.modoEnfoque}
+        zenBtnRef={zen.zenBtnRef}
+        vistaActual={estado.vista}
+        vistaSemanalActiva={estado.ajustes.vistaSemanal}
+        onCambiarVista={(v) => void ds.refrescarEstado({ vista: v })}
         modalPerfilesAbierto={modalPerfilesAbierto}
         cantidadPapelera={estado.papelera.length}
         cantidadPendientes={estado.pendientes_programados.length}
@@ -181,66 +164,54 @@ export default function DashboardClient({
         onClicIconoCombo={() => setModalPerfilesAbierto((v) => !v)}
         onContextMenuIconoCombo={(e) => {
           e.preventDefault();
-          if (estado.billeteras.length === 0) {
-            setModoCombo("billeteras");
-            setModalPerfilesAbierto(true);
-          } else {
-            setModoCombo((m) => (m === "billeteras" ? "perfiles" : "billeteras"));
-          }
+          if (estado.billeteras.length === 0) { setModoCombo("billeteras"); setModalPerfilesAbierto(true); }
+          else setModoCombo((m) => (m === "billeteras" ? "perfiles" : "billeteras"));
         }}
         onAbrirCategorias={() => setModalCategoriasAbierto(true)}
         onAbrirPapelera={() => setModalPapeleraAbierto(true)}
         onAbrirProgramados={() => setModalProgramadosAbierto(true)}
         onAbrirAjustes={() => setModalAjustesAbierto(true)}
         onResetInicio={() => void actions.handleResetInicio()}
-        onToggleModoEnfoque={() => { if (estado.vista === "general") void ds.refrescarEstado({ vista: "mensual" }); setModoEnfoque((v) => !v); }}
+        onToggleModoEnfoque={zen.toggleModoEnfoque}
       />
 
       <FlashFloatingStack flashes={ds.flashes} onCerrar={ds.cerrarFlash} />
 
       <main className="page-container">
-
-        {!modoEnfoque && (
-
-        <WorkspaceToolbar
-          vista={estado.vista}
-          tituloPeriodo={estado.titulo_periodo}
-          fechaAnterior={estado.fecha_anterior}
-          fechaSiguiente={estado.fecha_siguiente}
-          kpiModoGeneral={kpiModoGeneral}
-          vistaSemanalActiva={estado.ajustes.vistaSemanal}
-          onCambiarVista={(v) => void ds.refrescarEstado({ vista: v })}
-          onToggleKpiModoGeneral={() => setKpiModoGeneral((v) => !v)}
-          onNavegarPeriodo={(fecha) => {
-            if (estado.vista === "dia") ds.setDiaSeleccionado(fecha);
-            void ds.refrescarEstado({ fecha });
-          }}
-          onIrHoy={() => {
-            ds.setDiaSeleccionado(estado.hoy_iso);
-            void ds.refrescarEstado({ fecha: estado.hoy_iso });
-          }}
-        />
-        )}
-
-        {!modoEnfoque && (
-        <KpiResumen
-          tituloPeriodo={kpiModoGeneral && estado.kpi_general ? "Histórico General" : estado.titulo_periodo}
-          moneda={moneda}
-          totalIngresos={kpiModoGeneral && estado.kpi_general ? estado.kpi_general.total_ingresos : estado.total_ingresos}
-          totalEgresos={kpiModoGeneral && estado.kpi_general ? estado.kpi_general.total_egresos : estado.total_egresos}
-          balanceNeto={kpiModoGeneral && estado.kpi_general ? estado.kpi_general.balance_neto : estado.balance_neto}
-          comparativaKpi={estado.comparativa_kpi}
-          topEgresoKpi={kpiModoGeneral && estado.kpi_general ? estado.kpi_general.top_egreso_kpi : estado.top_egreso_kpi}
-          mostrarComparativa={estado.ajustes.comparativasKpi}
-          mostrarTopEgreso={estado.ajustes.kpiTopEgreso}
-          vista={estado.vista}
-          resplandorActivo={estado.ajustes.kpiResplandorVistas}
-          kpiModoGeneral={kpiModoGeneral}
-          modoPrivacidad={estado.ajustes.modoPrivacidad}
-          textos={estado.textos}
-          editModeTextos={ed.editModeTextos}
-          onGuardarTexto={ed.handleGuardarTexto}
-        />
+        {!zen.modoEnfoque && (
+          <>
+            <WorkspaceToolbar
+              vista={estado.vista}
+              tituloPeriodo={estado.titulo_periodo}
+              fechaAnterior={estado.fecha_anterior}
+              fechaSiguiente={estado.fecha_siguiente}
+              kpiModoGeneral={kpiModoGeneral}
+              vistaSemanalActiva={estado.ajustes.vistaSemanal}
+              onCambiarVista={(v) => void ds.refrescarEstado({ vista: v })}
+              onToggleKpiModoGeneral={() => setKpiModoGeneral((v) => !v)}
+              onNavegarPeriodo={(fecha) => { if (estado.vista === "dia") ds.setDiaSeleccionado(fecha); void ds.refrescarEstado({ fecha }); }}
+              onIrHoy={() => { ds.setDiaSeleccionado(estado.hoy_iso); void ds.refrescarEstado({ fecha: estado.hoy_iso }); }}
+              etiquetaContextoGeneral={etiquetaContextoGeneral}
+            />
+            <KpiResumen
+              tituloPeriodo={kpiModoGeneral && estado.kpi_general ? "Histórico General" : estado.titulo_periodo}
+              moneda={moneda}
+              totalIngresos={kpiModoGeneral && estado.kpi_general ? estado.kpi_general.total_ingresos : estado.total_ingresos}
+              totalEgresos={kpiModoGeneral && estado.kpi_general ? estado.kpi_general.total_egresos : estado.total_egresos}
+              balanceNeto={kpiModoGeneral && estado.kpi_general ? estado.kpi_general.balance_neto : estado.balance_neto}
+              comparativaKpi={estado.comparativa_kpi}
+              topEgresoKpi={kpiModoGeneral && estado.kpi_general ? estado.kpi_general.top_egreso_kpi : estado.top_egreso_kpi}
+              mostrarComparativa={estado.ajustes.comparativasKpi}
+              mostrarTopEgreso={estado.ajustes.kpiTopEgreso}
+              vista={estado.vista}
+              resplandorActivo={estado.ajustes.kpiResplandorVistas}
+              kpiModoGeneral={kpiModoGeneral}
+              modoPrivacidad={estado.ajustes.modoPrivacidad}
+              textos={estado.textos}
+              editModeTextos={ed.editModeTextos}
+              onGuardarTexto={ed.handleGuardarTexto}
+            />
+          </>
         )}
 
         {estado.vista === "general" && estado.datos_general ? (
@@ -250,10 +221,7 @@ export default function DashboardClient({
             textos={estado.textos}
             editModeTextos={ed.editModeTextos}
             onGuardarTexto={ed.handleGuardarTexto}
-            onToggleConsolidado={(consolidado) => {
-              ds.setGeneralConsolidado(consolidado);
-              void ds.refrescarEstado({ generalConsolidado: consolidado });
-            }}
+            onToggleConsolidado={(consolidado) => { ds.setGeneralConsolidado(consolidado); void ds.refrescarEstado({ generalConsolidado: consolidado }); }}
           />
         ) : (
           <section className="main-grid" id="calendario">
@@ -262,15 +230,12 @@ export default function DashboardClient({
               fechaRef={estado.fecha_ref}
               tituloPeriodo={estado.titulo_periodo}
               moneda={moneda}
-              onIrHoy={() => {
-                ds.setDiaSeleccionado(estado.hoy_iso);
-                void ds.refrescarEstado({ fecha: estado.hoy_iso });
-              }}
+              onIrHoy={() => { ds.setDiaSeleccionado(estado.hoy_iso); void ds.refrescarEstado({ fecha: estado.hoy_iso }); }}
               diaSeleccionado={ds.diaSeleccionado}
               modoClick={ds.modoClick}
-              modoEnfoque={modoEnfoque}
-              notchLeft={notchLeft}
-              panelRef={calPanelRef}
+              modoEnfoque={zen.modoEnfoque}
+              notchLeft={zen.notchLeft}
+              panelRef={zen.calPanelRef}
               rangoDesde={ds.rangoDesde}
               rangoHasta={ds.rangoHasta}
               semanasCalendario={estado.semanas_calendario}
@@ -284,10 +249,7 @@ export default function DashboardClient({
               editModeTextos={ed.editModeTextos}
               fechaAnterior={estado.fecha_anterior}
               fechaSiguiente={estado.fecha_siguiente}
-              onNavegarPeriodo={(fecha) => {
-                if (estado.vista === "dia") ds.setDiaSeleccionado(fecha);
-                void ds.refrescarEstado({ fecha });
-              }}
+              onNavegarPeriodo={(fecha) => { if (estado.vista === "dia") ds.setDiaSeleccionado(fecha); void ds.refrescarEstado({ fecha }); }}
               onGuardarTexto={ed.handleGuardarTexto}
               onCambiarModoClick={ds.setModoClick}
               onAbrirBuscadorMagico={() => setModalBuscadorAbierto(true)}
@@ -329,12 +291,16 @@ export default function DashboardClient({
                     void actions.handleCambiarBilletera(next.id);
                     ds.lanzarToastSutil(`${next.icono} ${next.nombre} · Perfil: ${estado.perfil_actual.nombre}`);
                   }}
-                  onModoSimpleChange={setModoSimpleForm}                  
+                  onModoSimpleChange={setModoSimpleForm}
                   onRegistrarExito={async (fechaTx, creadoId) => {
                     ds.setDiaSeleccionado(fechaTx);
                     if (creadoId) {
-                      setUltimoCreadoId(creadoId);
-                      setTimeout(() => setUltimoCreadoId((prev) => (prev === creadoId ? null : prev)), 4500);
+                      setUltimosCreadosIds((prev) => {
+                        const anterior = prev[0];
+                        if (anterior) setTimeout(() => setUltimosCreadosIds((curr) => curr.filter((id) => id !== anterior)), 1800);
+                        return [creadoId, ...prev].slice(0, 2);
+                      });
+                      setTimeout(() => setUltimosCreadosIds((prev) => prev.filter((id) => id !== creadoId)), 4500);
                     }
                     const nuevoEstado = await ds.refrescarEstado({ vista: estado.vista, fecha: fechaTx });
                     actions.verificarAlertaTope(nuevoEstado, fechaTx);
@@ -347,7 +313,7 @@ export default function DashboardClient({
               {estado.ajustes.mostrarMovimientosDia && (
                 <MovimientosDiaCard
                   fechaDia={ds.diaSeleccionado}
-                  ultimoCreadoId={ultimoCreadoId}
+                  ultimosCreadosIds={ultimosCreadosIds}
                   movimientosPeriodo={estado.movimientos_periodo}
                   categorias={estado.categorias}
                   moneda={moneda}
@@ -362,72 +328,67 @@ export default function DashboardClient({
           </section>
         )}
 
-        {!modoEnfoque && (
-        <PanelAnalisis
-          analisis={estado.analisis}
-          moneda={moneda}
-          categorias={estado.categorias}
-          modoAnalisis={ds.modoAnalisis}
-          mostrarComparativa={estado.ajustes.analisisMostrarComparativa}
-          manualDesde={ds.manualDesde}
-          manualHasta={ds.manualHasta}
-          manualTipo={ds.manualTipo}
-          modoPrivacidad={estado.ajustes.modoPrivacidad}
-          paletaSobria={estado.ajustes.paletaSobria}
-          textos={estado.textos}
-          editModeTextos={ed.editModeTextos}
-          onGuardarTexto={ed.handleGuardarTexto}
-          onCambiarModoAnalisis={ds.setModoAnalisis}
-          onAplicarManual={async (desde, hasta, tipo) => {
-            const dMin = desde <= hasta ? desde : hasta;
-            const dMax = desde <= hasta ? hasta : desde;
-            ds.setPrimerToque(null); ds.setModoAnalisis("manual"); ds.setManualDesde(dMin); ds.setManualHasta(dMax); ds.setManualTipo(tipo); ds.setRangoDesde(dMin); ds.setRangoHasta(dMax);
-            await ds.refrescarEstado({ analisisModo: "manual", analisisDesde: dMin, analisisHasta: dMax, analisisTipo: tipo });
-          }}
-          onResetearAutomatico={async () => {
-            ds.setPrimerToque(null); ds.setModoAnalisis("auto"); ds.setRangoDesde(null); ds.setRangoHasta(null);
-            await ds.refrescarEstado({ analisisModo: "auto" });
-          }}
-        />
-        )}
-
-        {estado.ajustes.presupuestosActivos && (
+        {!zen.modoEnfoque && (
           <>
-            {!modoEnfoque && (
-            <PanelPresupuestos
-              presupuestos={estado.presupuestos}
-              categoriasEgreso={estado.categorias_egreso}
+            <PanelAnalisis
+              analisis={estado.analisis}
               moneda={moneda}
-              fechaRef={estado.fecha_ref}
-              modoPresupuesto={estado.ajustes.modoPresupuesto}
+              categorias={estado.categorias}
+              modoAnalisis={ds.modoAnalisis}
+              mostrarComparativa={estado.ajustes.analisisMostrarComparativa}
+              manualDesde={ds.manualDesde}
+              manualHasta={ds.manualHasta}
+              manualTipo={ds.manualTipo}
               modoPrivacidad={estado.ajustes.modoPrivacidad}
-              onActualizado={async () => { await ds.refrescarEstado(); }}
-              onNotificar={ds.notificar}
+              paletaSobria={estado.ajustes.paletaSobria}
+              textos={estado.textos}
+              editModeTextos={ed.editModeTextos}
+              onGuardarTexto={ed.handleGuardarTexto}
+              onCambiarModoAnalisis={ds.setModoAnalisis}
+              onAplicarManual={async (desde, hasta, tipo) => {
+                const dMin = desde <= hasta ? desde : hasta;
+                const dMax = desde <= hasta ? hasta : desde;
+                ds.setPrimerToque(null); ds.setModoAnalisis("manual"); ds.setManualDesde(dMin); ds.setManualHasta(dMax); ds.setManualTipo(tipo); ds.setRangoDesde(dMin); ds.setRangoHasta(dMax);
+                await ds.refrescarEstado({ analisisModo: "manual", analisisDesde: dMin, analisisHasta: dMax, analisisTipo: tipo });
+              }}
+              onResetearAutomatico={async () => {
+                ds.setPrimerToque(null); ds.setModoAnalisis("auto"); ds.setRangoDesde(null); ds.setRangoHasta(null);
+                await ds.refrescarEstado({ analisisModo: "auto" });
+              }}
             />
+            {estado.ajustes.presupuestosActivos && (
+              <PanelPresupuestos
+                presupuestos={estado.presupuestos}
+                categoriasEgreso={estado.categorias_egreso}
+                moneda={moneda}
+                fechaRef={estado.fecha_ref}
+                modoPresupuesto={estado.ajustes.modoPresupuesto}
+                modoPrivacidad={estado.ajustes.modoPrivacidad}
+                onActualizado={async () => { await ds.refrescarEstado(); }}
+                onNotificar={ds.notificar}
+              />
             )}
+            <TablaTransacciones
+              initialItems={estado.transacciones_historial}
+              tituloPeriodo={estado.titulo_periodo}
+              hoyAnio={estado.hoy_iso.slice(0, 4)}
+              mesPeriodoActivo={estado.fecha_ref.slice(5, 7)}
+              anioPeriodoActivo={estado.fecha_ref.slice(0, 4)}
+              moneda={moneda}
+              todasCategorias={estado.categorias}
+              billeteras={estado.billeteras}
+              filtroMes={ds.historialMes}
+              filtroAnio={ds.historialAnio}
+              sinLimiteHistorial={estado.ajustes.sinLimiteHistorial}
+              modoPrivacidad={estado.ajustes.modoPrivacidad}
+              textos={estado.textos}
+              editModeTextos={ed.editModeTextos}
+              onGuardarTexto={ed.handleGuardarTexto}
+              onCambiarFiltros={ds.handleCambiarFiltrosHistorial}
+              onEditarTx={(tx) => setTxEditando(tx)}
+              onEliminarTx={actions.handleEliminarTx}
+            />
           </>
-        )}
-        {!modoEnfoque && (
-        <TablaTransacciones
-          initialItems={estado.transacciones_historial}
-          tituloPeriodo={estado.titulo_periodo}
-          hoyAnio={estado.hoy_iso.slice(0, 4)}
-          mesPeriodoActivo={estado.fecha_ref.slice(5, 7)}
-          anioPeriodoActivo={estado.fecha_ref.slice(0, 4)}
-          moneda={moneda}
-          todasCategorias={estado.categorias}
-          billeteras={estado.billeteras}
-          filtroMes={ds.historialMes}
-          filtroAnio={ds.historialAnio}
-          sinLimiteHistorial={estado.ajustes.sinLimiteHistorial}
-          modoPrivacidad={estado.ajustes.modoPrivacidad}
-          textos={estado.textos}
-          editModeTextos={ed.editModeTextos}
-          onGuardarTexto={ed.handleGuardarTexto}
-          onCambiarFiltros={ds.handleCambiarFiltrosHistorial}
-          onEditarTx={(tx) => setTxEditando(tx)}
-          onEliminarTx={actions.handleEliminarTx}
-        />
         )}
       </main>
 

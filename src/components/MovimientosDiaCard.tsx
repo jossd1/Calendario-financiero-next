@@ -13,7 +13,7 @@ interface MovimientosDiaCardProps {
   moneda: string;
   alturaCompleta?: boolean;
   modoPrivacidad: boolean;
-  ultimoCreadoId?: number | null;
+  ultimosCreadosIds?: number[];
   expandido?: boolean;
   onEditarTx: (tx: TransaccionDTO) => void;
   onEliminarTx: (txId: number) => Promise<void>;
@@ -27,7 +27,7 @@ export default function MovimientosDiaCard({
   modoPrivacidad,
   expandido = false,
   alturaCompleta = false,
-  ultimoCreadoId = null,
+  ultimosCreadosIds = [],
   onEditarTx,
   onEliminarTx,
 }: MovimientosDiaCardProps) {
@@ -73,7 +73,7 @@ export default function MovimientosDiaCard({
           }`.trim()}
         >
           {delDia.map((tx) => (
-            <div key={tx.id} className={`day-movement-row ${ultimoCreadoId === tx.id ? "is-just-created" : ""}`}>
+            <div key={tx.id} className={`day-movement-row ${ultimosCreadosIds.includes(tx.id) ? "is-just-created" : ""}`}>
               <div
                 style={{
                   display: "flex",

@@ -153,20 +153,20 @@ export default function CalendarioPanel({
               />
             )}
           </h3>
-          <div className={`period-pill-unified }`}>
+          <div className={`period-pill-unified ${pulsado ? "is-clicked" : ""}`}>
             <button type="button" className="period-pill-arrow" onClick={() => onNavegarPeriodo(fechaAnterior)} title="Periodo anterior" aria-label="Periodo anterior">‹</button>
             <div className="period-pill-divider" />
             <button
               type="button"
-              className={`period-pill-center ${pulsado ? "is-pressed" : ""}`}
+              className="period-pill-center"
               onClick={() => {
                 setPulsado(true);
-                setTimeout(() => setPulsado(false), 380);
+                setTimeout(() => setPulsado(false), 450);
                 onIrHoy();
               }}
               title="Ir a Hoy (Ctrl+I)"
             >
-              <span>📅</span>
+              <span className="period-cal-ico">📅</span>
               <span>{tituloPeriodo}</span>
             </button>
             <div className="period-pill-divider" />
