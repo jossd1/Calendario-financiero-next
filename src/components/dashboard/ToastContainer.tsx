@@ -1,6 +1,6 @@
 "use client";
 
-import type { BottomToast } from "@/hooks/useDashboardState";
+import type { BottomToast } from "@/hooks/useToasts";
 
 interface ToastContainerProps {
   toasts: BottomToast[];

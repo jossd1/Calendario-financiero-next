@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import CustomSelect from "@/components/CustomSelect";
+import CategoriaCreateForm from "@/components/modales/CategoriaCreateForm";
 import CategoriaEdicionForm from "@/components/modales/CategoriaEdicionForm";
 import CategoriaListaBox from "@/components/modales/CategoriaListaBox";
 import type { CategoriaDTO, TipoMovimiento } from "@/types";
@@ -275,90 +275,13 @@ export default function ModalCategorias({
             />
           )}
 
-          <form
+          <CategoriaCreateForm
+            tipo={nuevoTipo} nombre={nuevoNombre} atajo={nuevoAtajo} color={nuevoColor}
+            procesando={procesando} atajoDuplicado={atajoDuplicadoNuevo} atajoEfectivo={atajoEfectivoNuevo}
+            onCambiarTipo={setNuevoTipo} onCambiarNombre={setNuevoNombre} onCambiarAtajo={setNuevoAtajo}
+            onCambiarColor={setNuevoColor} onColorAleatorio={() => setNuevoColor(elegirColorAleatorio(coloresUsados))}
             onSubmit={handleCrear}
-            style={{
-              display: "flex",
-              gap: "0.5rem",
-              alignItems: "center",
-              borderTop: "1px solid var(--border-hairline)",
-              paddingTop: "10px",
-              flexWrap: "wrap",
-            }}
-          >
-            <input
-              type="color"
-              aria-label="Color de nueva categoría"
-              value={nuevoColor}
-              onChange={(e) => setNuevoColor(e.target.value)}
-              style={{
-                width: "34px",
-                height: "32px",
-                padding: "2px",
-                background: "var(--bg-canvas)",
-                border: "1px solid var(--border-hairline)",
-                borderRadius: "6px",
-                cursor: "pointer",
-              }}
-            />
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => setNuevoColor(elegirColorAleatorio(coloresUsados))}
-              title="Color aleatorio"
-              style={{ padding: "5px 7px" }}
-            >
-              🎲
-            </button>
-            <CustomSelect
-              ariaLabel="Tipo de categoría"
-              className="compact"
-              value={nuevoTipo}
-              options={[
-                { value: "egreso", label: "Egreso", color: "#ef4444" },
-                { value: "ingreso", label: "Ingreso", color: "#10b981" },
-              ]}
-              onChange={(val) => setNuevoTipo(val as TipoMovimiento)}
-            />
-            <input
-              type="text"
-              value={nuevoNombre}
-              onChange={(e) => setNuevoNombre(e.target.value)}
-              className="input-control"
-              placeholder="Nueva categoría..."
-              required
-              maxLength={60}
-              style={{ flex: 2, minWidth: "130px", padding: "6px" }}
-            />
-            <input
-              type="text"
-              value={nuevoAtajo}
-              onChange={(e) => setNuevoAtajo(e.target.value)}
-              className="input-control"
-              placeholder="Auto (2 letras)"
-              maxLength={10}
-              style={{ flex: 1, minWidth: "90px", padding: "6px" }}
-            />
-            <button
-              type="submit"
-              disabled={procesando}
-              className="btn btn-primary btn-sm"
-            >
-              + Agregar
-            </button>
-
-            {atajoDuplicadoNuevo && (
-              <span
-                style={{
-                  width: "100%",
-                  fontSize: "0.73rem",
-                  color: "var(--range-end-color)",
-                }}
-              >
-                ⚠️ El atajo &quot;{atajoEfectivoNuevo}&quot; ya lo usa &quot;{atajoDuplicadoNuevo}&quot;.
-              </span>
-            )}
-          </form>
+          />
         </div>
       </div>
     </>

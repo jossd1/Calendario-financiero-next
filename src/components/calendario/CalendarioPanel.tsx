@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import EditableText from "@/components/EditableText";
+import { useMemo } from "react";
+import CalendarioHeader from "@/components/calendario/CalendarioHeader";
 import VistaAnual from "@/components/calendario/VistaAnual";
 import VistaDia from "@/components/calendario/VistaDia";
 import VistaMensual from "@/components/calendario/VistaMensual";
@@ -28,7 +28,7 @@ interface CalendarioPanelProps {
   rangoHasta: string | null;
   semanasCalendario: CeldaCalendario[][] | null;
   diasSemanaVista: DiaSemanaDetalle[] | null;
-  mesesAnual: MesAnual[] | null;  
+  mesesAnual: MesAnual[] | null;
   modoEnfoque?: boolean;
   notchLeft?: number | null;
   panelRef?: React.RefObject<HTMLDivElement | null>;
@@ -94,8 +94,6 @@ export default function CalendarioPanel({
     return mapa;
   }, [categorias]);
 
-  const [pulsado, setPulsado] = useState(false);
-  const [flashActivo, setFlashActivo] = useState(false);
   const anioActual = Number(fechaRef.slice(0, 4));
   let rangoMin: string | null = null;
   let rangoMax: string | null = null;
@@ -113,187 +111,30 @@ export default function CalendarioPanel({
           aria-hidden="true"
         />
       )}
-      <div className="panel-header">
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "12px",
-            flexWrap: "wrap",
-          }}
-        >
-          <h3 className="panel-title">
-            {vista === "dia" ? (
-              <EditableText
-                clave="tituloDesgloseDia"
-                textos={textos}
-                editMode={editModeTextos}
-                onGuardarTexto={onGuardarTexto}
-              />
-            ) : vista === "semana" ? (
-              <EditableText
-                clave="tituloVistaSemanal"
-                textos={textos}
-                editMode={editModeTextos}
-                onGuardarTexto={onGuardarTexto}
-              />
-            ) : vista === "anual" ? (
-              <EditableText
-                clave="tituloResumenAnual"
-                textos={textos}
-                editMode={editModeTextos}
-                onGuardarTexto={onGuardarTexto}
-              />
-            ) : (
-              <EditableText
-                clave="tituloCalendarioMensual"
-                textos={textos}
-                editMode={editModeTextos}
-                onGuardarTexto={onGuardarTexto}
-              />
-            )}
-          </h3>
-          <div className={`period-pill-unified ${pulsado ? "is-clicked" : ""}`}>
-            <button type="button" className="period-pill-arrow" onClick={() => onNavegarPeriodo(fechaAnterior)} title="Periodo anterior" aria-label="Periodo anterior">‹</button>
-            <div className="period-pill-divider" />
-            <button
-              type="button"
-              className="period-pill-center"
-              onClick={() => {
-                setPulsado(true);
-                setTimeout(() => setPulsado(false), 450);
-                onIrHoy();
-              }}
-              title="Ir a Hoy (Ctrl+I)"
-            >
-              <span className="period-cal-ico">📅</span>
-              <span>{tituloPeriodo}</span>
-            </button>
-            <div className="period-pill-divider" />
-            <button type="button" className="period-pill-arrow" onClick={() => onNavegarPeriodo(fechaSiguiente)} title="Periodo siguiente" aria-label="Periodo siguiente">›</button>
-          </div>
-        </div>
 
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            flexWrap: "wrap",
-          }}
-        >
-          <button
-            type="button"
-            onClick={onAbrirBuscadorMagico}
-            className="magic-search-btn"
-            title="Buscador rápido de fecha (Ctrl+K)"
-            aria-label="Buscador rápido de fecha"
-          >
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
-              <defs>
-                <linearGradient id="magicLens" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#38bdf8" />
-                  <stop offset="50%" stopColor="#a855f7" />
-                  <stop offset="100%" stopColor="#10b981" />
-                </linearGradient>
-              </defs>
-              <circle cx="11" cy="11" r="7" stroke="url(#magicLens)" strokeWidth="2.3" />
-              <path d="M16.5 16.5L21 21" stroke="url(#magicLens)" strokeWidth="2.3" strokeLinecap="round" />
-            </svg>
-          </button>
-
-          {vista === "dia" ? (
-            <button
-              type="button"
-              onClick={() => {
-                if (!editModeTextos) onVolverAlMes();
-              }}
-              className="btn btn-sm btn-volver-mes"
-            >
-              <EditableText
-                clave="btnVolverAlMes"
-                textos={textos}
-                editMode={editModeTextos}
-                onGuardarTexto={onGuardarTexto}
-              />
-            </button>
-          ) : (
-            <div className="mode-pill-group" role="group" aria-label="Modo de clic">
-              <button
-                type="button"
-                onMouseDown={(e) => {
-                  if (!editModeTextos) e.preventDefault();
-                }}
-                onClick={() => {
-                  if (!editModeTextos) onCambiarModoClick("precargar");
-                }}
-                className={`mode-pill-btn ${
-                  modoClick === "precargar" ? "active-fecha" : ""
-                }`}
-              >
-                <EditableText
-                  clave="modoFecha"
-                  textos={textos}
-                  editMode={editModeTextos}
-                  onGuardarTexto={onGuardarTexto}
-                />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!editModeTextos) onCambiarModoClick("ver_dia");
-                }}
-                className={`mode-pill-btn ${
-                  modoClick === "ver_dia"
-                    ? vista === "anual"
-                      ? "active-ver-mes"
-                      : "active-ver-dia"
-                    : ""
-                }`}
-              >
-                <EditableText
-                  clave={vista === "anual" ? "modoVerMes" : "modoVerDia"}
-                  textos={textos}
-                  editMode={editModeTextos}
-                  onGuardarTexto={onGuardarTexto}
-                />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!editModeTextos) onCambiarModoClick("analizar_dia");
-                }}
-                className={`mode-pill-btn ${
-                  modoClick === "analizar_dia" ? "active-analizar" : ""
-                }`}
-              >
-                <EditableText
-                  clave="modoAnalizar"
-                  textos={textos}
-                  editMode={editModeTextos}
-                  onGuardarTexto={onGuardarTexto}
-                />
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
+      <CalendarioHeader
+        vista={vista}
+        tituloPeriodo={tituloPeriodo}
+        fechaAnterior={fechaAnterior}
+        fechaSiguiente={fechaSiguiente}
+        modoClick={modoClick}
+        textos={textos}
+        editModeTextos={editModeTextos}
+        onNavegarPeriodo={onNavegarPeriodo}
+        onIrHoy={onIrHoy}
+        onGuardarTexto={onGuardarTexto}
+        onAbrirBuscadorMagico={onAbrirBuscadorMagico}
+        onVolverAlMes={onVolverAlMes}
+        onCambiarModoClick={onCambiarModoClick}
+      />
 
       {(vista === "mensual" || vista === "semana" || vista === "anual") &&
         modoClick === "analizar_dia" && (
           <div
             style={{
-              marginBottom: "12px",
-              padding: "8px 12px",
-              borderRadius: "6px",
-              background: "rgba(59, 130, 246, 0.08)",
-              border: "1px solid rgba(59, 130, 246, 0.25)",
-              fontSize: "0.78rem",
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: "8px",
+              marginBottom: "12px", padding: "8px 12px", borderRadius: "6px",
+              background: "rgba(59, 130, 246, 0.08)", border: "1px solid rgba(59, 130, 246, 0.25)",
+              fontSize: "0.78rem", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px",
             }}
           >
             <span>
@@ -312,61 +153,32 @@ export default function CalendarioPanel({
 
       {vista === "mensual" && semanasCalendario && (
         <VistaMensual
-          semanasCalendario={semanasCalendario}
-          moneda={moneda}
-          diaSeleccionado={diaSeleccionado}
-          modoClick={modoClick}
-          rangoMin={rangoMin}
-          rangoMax={rangoMax}
-          rangoDesde={rangoDesde}
-          rangoHasta={rangoHasta}
-          alertaTopeDiario={alertaTopeDiario}
-          colorPorCategoria={colorPorCategoria}
-          modoPrivacidad={modoPrivacidad}
-          onClicDia={onClicDia}
+          semanasCalendario={semanasCalendario} moneda={moneda} diaSeleccionado={diaSeleccionado}
+          modoClick={modoClick} rangoMin={rangoMin} rangoMax={rangoMax} rangoDesde={rangoDesde} rangoHasta={rangoHasta}
+          alertaTopeDiario={alertaTopeDiario} colorPorCategoria={colorPorCategoria} modoPrivacidad={modoPrivacidad} onClicDia={onClicDia}
         />
       )}
 
       {vista === "semana" && diasSemanaVista && (
         <VistaSemanal
-          diasSemanaVista={diasSemanaVista}
-          moneda={moneda}
-          diaSeleccionado={diaSeleccionado}
-          modoClick={modoClick}
-          rangoMin={rangoMin}
-          rangoMax={rangoMax}
-          rangoDesde={rangoDesde}
-          rangoHasta={rangoHasta}
-          colorPorCategoria={colorPorCategoria}
-          modoPrivacidad={modoPrivacidad}
-          onClicDia={onClicDia}
-          onEditarTx={onEditarTx}
+          diasSemanaVista={diasSemanaVista} moneda={moneda} diaSeleccionado={diaSeleccionado}
+          modoClick={modoClick} rangoMin={rangoMin} rangoMax={rangoMax} rangoDesde={rangoDesde} rangoHasta={rangoHasta}
+          colorPorCategoria={colorPorCategoria} modoPrivacidad={modoPrivacidad} onClicDia={onClicDia} onEditarTx={onEditarTx}
         />
       )}
 
       {vista === "dia" && (
         <VistaDia
-          transaccionesDia={transaccionesDia}
-          moneda={moneda}
-          colorPorCategoria={colorPorCategoria}
-          modoPrivacidad={modoPrivacidad}
-          onEditarTx={onEditarTx}
-          onEliminarTx={onEliminarTx}
+          transaccionesDia={transaccionesDia} moneda={moneda} colorPorCategoria={colorPorCategoria}
+          modoPrivacidad={modoPrivacidad} onEditarTx={onEditarTx} onEliminarTx={onEliminarTx}
         />
       )}
 
       {vista === "anual" && mesesAnual && (
         <VistaAnual
-          anioActual={anioActual}
-          moneda={moneda}
-          mesesAnual={mesesAnual}
-          modoClick={modoClick}
-          rangoMin={rangoMin}
-          rangoMax={rangoMax}
-          rangoDesde={rangoDesde}
-          rangoHasta={rangoHasta}
-          modoPrivacidad={modoPrivacidad}
-          onClicMesAnual={onClicMesAnual}
+          anioActual={anioActual} moneda={moneda} mesesAnual={mesesAnual} modoClick={modoClick}
+          rangoMin={rangoMin} rangoMax={rangoMax} rangoDesde={rangoDesde} rangoHasta={rangoHasta}
+          modoPrivacidad={modoPrivacidad} onClicMesAnual={onClicMesAnual}
         />
       )}
     </div>

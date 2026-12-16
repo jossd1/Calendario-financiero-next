@@ -2,19 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAnalisisRango } from "@/hooks/useAnalisisRango";
-import {
-  MAX_ANIO_CALENDARIO,
-  MIN_ANIO_CALENDARIO,
-} from "@/lib/dashboard/periodos";
+import { useToasts } from "@/hooks/useToasts";
+import { MAX_ANIO_CALENDARIO, MIN_ANIO_CALENDARIO } from "@/lib/dashboard/periodos";
 import { addDaysISO, buildIsoDate } from "@/lib/format";
-import type {
-  AjustesAppConfig,
-  DashboardEstadoDTO,
-  FlashMensaje,
-  ModoAnalisis,
-  TextosUI,
-  VistaCalendario,
-} from "@/types";
+import type { AjustesAppConfig, DashboardEstadoDTO, ModoAnalisis, TextosUI, VistaCalendario } from "@/types";
+export type { BottomToast } from "@/hooks/useToasts";
 
 interface QueryState {
   vista: VistaCalendario;
@@ -28,64 +20,28 @@ interface QueryState {
   generalConsolidado: boolean;
 }
 
-export interface BottomToast {
-  id: string;
-  texto: string;
-}
-
 export function useDashboardState(initialEstado: DashboardEstadoDTO) {
   const [estado, setEstado] = useState<DashboardEstadoDTO>(initialEstado);
-  const [diaSeleccionado, setDiaSeleccionado] = useState<string>(
-    initialEstado.fecha_ref
-  );
+  const [diaSeleccionado, setDiaSeleccionado] = useState<string>(initialEstado.fecha_ref);
   const [focusPing, setFocusPing] = useState<number>(0);
-
   const [billeteraRegistroId, setBilleteraRegistroId] = useState<number | null>(
     initialEstado.billetera_activa_id ?? initialEstado.billeteras[0]?.id ?? null
   );
-
   const [historialMes, setHistorialMes] = useState<string>("todos");
-  const [historialAnio, setHistorialAnio] = useState<string>(
-    initialEstado.hoy_iso.slice(0, 4)
-  );
+  const [historialAnio, setHistorialAnio] = useState<string>(initialEstado.hoy_iso.slice(0, 4));
   const [generalConsolidado, setGeneralConsolidado] = useState<boolean>(false);
 
-  const [flashes, setFlashes] = useState<FlashMensaje[]>([]);
-  const [bottomToasts, setBottomToasts] = useState<BottomToast[]>([]);
+  const { flashes, bottomToasts, notificar, cerrarFlash, lanzarToastSutil } = useToasts();
 
   useEffect(() => {
     if (estado.billetera_activa_id) {
       setBilleteraRegistroId(estado.billetera_activa_id);
       return;
     }
-    const existe = estado.billeteras.some((b) => b.id === billeteraRegistroId);
-    if (!existe) {
+    if (!estado.billeteras.some((b) => b.id === billeteraRegistroId)) {
       setBilleteraRegistroId(estado.billeteras[0]?.id ?? null);
     }
   }, [estado.billetera_activa_id, estado.billeteras, billeteraRegistroId]);
-
-  const notificar = useCallback(
-    (tipo: "success" | "error", texto: string) => {
-      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      setFlashes([{ id, tipo, texto }]);
-      setTimeout(() => {
-        setFlashes((prev) => prev.filter((item) => item.id !== id));
-      }, 4500);
-    },
-    []
-  );
-
-  const cerrarFlash = useCallback((id: string) => {
-    setFlashes((prev) => prev.filter((x) => x.id !== id));
-  }, []);
-
-  const lanzarToastSutil = useCallback((texto: string) => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    setBottomToasts([{ id, texto }]);
-    setTimeout(() => {
-      setBottomToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3600);
-  }, []);
 
   const actualizarTextosLocal = useCallback((nuevos: TextosUI) => {
     setEstado((prev) => ({ ...prev, textos: nuevos }));
@@ -103,59 +59,43 @@ export function useDashboardState(initialEstado: DashboardEstadoDTO) {
     generalConsolidado: false,
   });
 
-  const refrescarEstado = useCallback(
-    async (
-      overrides: Partial<QueryState> = {}
-    ): Promise<DashboardEstadoDTO | null> => {
-      const next: QueryState = { ...queryRef.current, ...overrides };
-      queryRef.current = next;
+  const refrescarEstado = useCallback(async (overrides: Partial<QueryState> = {}): Promise<DashboardEstadoDTO | null> => {
+    const next: QueryState = { ...queryRef.current, ...overrides };
+    queryRef.current = next;
 
-      const qs = new URLSearchParams({
-        vista: next.vista,
-        fecha: next.fecha,
-        analisisModo: next.analisisModo,
-        analisisDesde: next.analisisDesde,
-        analisisHasta: next.analisisHasta,
-        analisisTipo: next.analisisTipo,
-        historialMes: next.historialMes,
-        historialAnio: next.historialAnio,
-        generalConsolidado: next.generalConsolidado ? "1" : "0",
-      });
+    const qs = new URLSearchParams({
+      vista: next.vista,
+      fecha: next.fecha,
+      analisisModo: next.analisisModo,
+      analisisDesde: next.analisisDesde,
+      analisisHasta: next.analisisHasta,
+      analisisTipo: next.analisisTipo,
+      historialMes: next.historialMes,
+      historialAnio: next.historialAnio,
+      generalConsolidado: next.generalConsolidado ? "1" : "0",
+    });
 
-      try {
-        const res = await fetch(`/api/dashboard?${qs.toString()}`, {
-          cache: "no-store",
-        });
-        const data = await res.json();
-        if (data.ok && data.estado) {
-          const nuevoEstado = data.estado as DashboardEstadoDTO;
-          setEstado(nuevoEstado);
-          const urlParams = new URLSearchParams({
-            vista: next.vista,
-            fecha: next.fecha,
-          });
-          window.history.replaceState(null, "", `/?${urlParams.toString()}`);
-          return nuevoEstado;
-        }
-      } catch (error) {
-        console.error("Error al refrescar dashboard:", error);
+    try {
+      const res = await fetch(`/api/dashboard?${qs.toString()}`, { cache: "no-store" });
+      const data = await res.json();
+      if (data.ok && data.estado) {
+        const nuevoEstado = data.estado as DashboardEstadoDTO;
+        setEstado(nuevoEstado);
+        window.history.replaceState(null, "", `/?${new URLSearchParams({ vista: next.vista, fecha: next.fecha }).toString()}`);
+        return nuevoEstado;
       }
-      return null;
-    },
-    []
-  );
+    } catch (error) {
+      console.error("Error al refrescar dashboard:", error);
+    }
+    return null;
+  }, []);
 
   const rango = useAnalisisRango({
     initialDesde: initialEstado.analisis.desde,
     initialHasta: initialEstado.analisis.hasta,
     onToastSutil: lanzarToastSutil,
     onRefrescarRango: async (dMin, dMax, tipo) => {
-      await refrescarEstado({
-        analisisModo: "manual",
-        analisisDesde: dMin,
-        analisisHasta: dMax,
-        analisisTipo: tipo,
-      });
+      await refrescarEstado({ analisisModo: "manual", analisisDesde: dMin, analisisHasta: dMax, analisisTipo: tipo });
     },
   });
 
@@ -171,58 +111,26 @@ export function useDashboardState(initialEstado: DashboardEstadoDTO) {
       historialAnio,
       generalConsolidado,
     };
-  }, [
-    estado.vista,
-    estado.fecha_ref,
-    rango.modoAnalisis,
-    rango.manualDesde,
-    rango.manualHasta,
-    rango.manualTipo,
-    historialMes,
-    historialAnio,
-    generalConsolidado,
-  ]);
+  }, [estado.vista, estado.fecha_ref, rango.modoAnalisis, rango.manualDesde, rango.manualHasta, rango.manualTipo, historialMes, historialAnio, generalConsolidado]);
 
-  const handleActualizarConfig = useCallback(
-    async (parcial: Partial<AjustesAppConfig>) => {
-      setEstado((prev) => ({
-        ...prev,
-        ajustes: { ...prev.ajustes, ...parcial },
-      }));
-      try {
-        const res = await fetch("/api/ajustes", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ config: parcial }),
-        });
-        const data = await res.json();
-        if (data.ok && data.config) {
-          let siguienteVista = queryRef.current.vista;
-          if (parcial.vistaSemanal === false && siguienteVista === "semana") {
-            siguienteVista = "mensual";
-          }
-          await refrescarEstado({ vista: siguienteVista });
-        }
-      } catch {
-        lanzarToastSutil("No se pudo guardar la configuración.");
+  const handleActualizarConfig = useCallback(async (parcial: Partial<AjustesAppConfig>) => {
+    setEstado((prev) => ({ ...prev, ajustes: { ...prev.ajustes, ...parcial } }));
+    try {
+      const res = await fetch("/api/ajustes", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ config: parcial }),
+      });
+      const data = await res.json();
+      if (data.ok && data.config) {
+        let siguienteVista = queryRef.current.vista;
+        if (parcial.vistaSemanal === false && siguienteVista === "semana") siguienteVista = "mensual";
+        await refrescarEstado({ vista: siguienteVista });
       }
-    },
-    [lanzarToastSutil, refrescarEstado]
-  );
-
-  const rotarBilleteraRegistro = useCallback(
-    (delta: number) => {
-      const lista = estado.billeteras;
-      if (lista.length <= 1) return;
-      const idx = lista.findIndex((s) => s.id === billeteraRegistroId);
-      const baseIdx = idx >= 0 ? idx : 0;
-      const nextIdx = (baseIdx + delta + lista.length) % lista.length;
-      const elegido = lista[nextIdx];
-      setBilleteraRegistroId(elegido.id);
-      lanzarToastSutil(`Billetera: ${elegido.icono} ${elegido.nombre}`);
-    },
-    [estado.billeteras, billeteraRegistroId, lanzarToastSutil]
-  );
+    } catch {
+      lanzarToastSutil("No se pudo guardar la configuración.");
+    }
+  }, [lanzarToastSutil, refrescarEstado]);
 
   const handleClicDia = async (fechaIso: string) => {
     if (rango.modoClick === "precargar") {
@@ -230,53 +138,28 @@ export function useDashboardState(initialEstado: DashboardEstadoDTO) {
       setFocusPing((p) => p + 1);
       return;
     }
-
     if (rango.modoClick === "ver_dia") {
       setDiaSeleccionado(fechaIso);
       rango.setModoAnalisis("auto");
-      await refrescarEstado({
-        vista: "dia",
-        fecha: fechaIso,
-        analisisModo: "auto",
-      });
+      await refrescarEstado({ vista: "dia", fecha: fechaIso, analisisModo: "auto" });
       return;
     }
-
     await rango.completarRangoAnalizar(fechaIso, fechaIso);
   };
 
-  const handleMoverDiaFlecha = useCallback(
-    (deltaDias: number) => {
-      let nuevaFecha = addDaysISO(diaSeleccionado, deltaDias);
-      if (estado.ajustes.limitarAniosCalendario) {
-        const minIso = buildIsoDate(MIN_ANIO_CALENDARIO, 1, 1);
-        const maxIso = buildIsoDate(MAX_ANIO_CALENDARIO, 12, 31);
-        if (nuevaFecha < minIso) nuevaFecha = minIso;
-        if (nuevaFecha > maxIso) nuevaFecha = maxIso;
-      }
-
-      setDiaSeleccionado(nuevaFecha);
-
-      const cambioMes = nuevaFecha.slice(0, 7) !== estado.fecha_ref.slice(0, 7);
-      const enDiaOSemana =
-        estado.vista === "dia" ||
-        (estado.vista === "semana" &&
-          (nuevaFecha < estado.inicio_periodo || nuevaFecha > estado.fin_periodo));
-
-      if (cambioMes || enDiaOSemana) {
-        void refrescarEstado({ fecha: nuevaFecha });
-      }
-    },
-    [
-      diaSeleccionado,
-      estado.ajustes.limitarAniosCalendario,
-      estado.fecha_ref,
-      estado.vista,
-      estado.inicio_periodo,
-      estado.fin_periodo,
-      refrescarEstado,
-    ]
-  );
+  const handleMoverDiaFlecha = useCallback((deltaDias: number) => {
+    let nuevaFecha = addDaysISO(diaSeleccionado, deltaDias);
+    if (estado.ajustes.limitarAniosCalendario) {
+      const minIso = buildIsoDate(MIN_ANIO_CALENDARIO, 1, 1);
+      const maxIso = buildIsoDate(MAX_ANIO_CALENDARIO, 12, 31);
+      if (nuevaFecha < minIso) nuevaFecha = minIso;
+      if (nuevaFecha > maxIso) nuevaFecha = maxIso;
+    }
+    setDiaSeleccionado(nuevaFecha);
+    const cambioMes = nuevaFecha.slice(0, 7) !== estado.fecha_ref.slice(0, 7);
+    const enDiaOSemana = estado.vista === "dia" || (estado.vista === "semana" && (nuevaFecha < estado.inicio_periodo || nuevaFecha > estado.fin_periodo));
+    if (cambioMes || enDiaOSemana) void refrescarEstado({ fecha: nuevaFecha });
+  }, [diaSeleccionado, estado.ajustes.limitarAniosCalendario, estado.fecha_ref, estado.vista, estado.inicio_periodo, estado.fin_periodo, refrescarEstado]);
 
   const handleClicMesAnual = async (anio: number, mes: number) => {
     if (rango.modoClick === "analizar_dia") {
@@ -284,7 +167,6 @@ export function useDashboardState(initialEstado: DashboardEstadoDTO) {
       await rango.completarRangoAnalizar(inicioMes, finMes);
       return;
     }
-
     if (rango.modoClick === "ver_dia") {
       const mesStr = String(mes).padStart(2, "0");
       const anioStr = String(anio);
@@ -294,68 +176,30 @@ export function useDashboardState(initialEstado: DashboardEstadoDTO) {
       document.getElementById("movimientos")?.scrollIntoView({ behavior: "smooth" });
       return;
     }
-
     rango.setModoAnalisis("auto");
-    await refrescarEstado({
-      vista: "mensual",
-      fecha: buildIsoDate(anio, mes, 1),
-      analisisModo: "auto",
-    });
+    await refrescarEstado({ vista: "mensual", fecha: buildIsoDate(anio, mes, 1), analisisModo: "auto" });
   };
 
-  const handleSaltoMagico = async (
-    fechaIso: string,
-    vistaDestino: "mensual" | "dia"
-  ) => {
+  const handleSaltoMagico = async (fechaIso: string, vistaDestino: "mensual" | "dia") => {
     setDiaSeleccionado(fechaIso);
     rango.setModoAnalisis("auto");
-    await refrescarEstado({
-      vista: vistaDestino,
-      fecha: fechaIso,
-      analisisModo: "auto",
-    });
+    await refrescarEstado({ vista: vistaDestino, fecha: fechaIso, analisisModo: "auto" });
   };
 
-  const handleCambiarFiltrosHistorial = useCallback(
-    async (filtros: { mes: string; anio: string }) => {
-      setHistorialMes(filtros.mes);
-      setHistorialAnio(filtros.anio);
-      await refrescarEstado({
-        historialMes: filtros.mes,
-        historialAnio: filtros.anio,
-      });
-    },
-    [refrescarEstado]
-  );
+  const handleCambiarFiltrosHistorial = useCallback(async (filtros: { mes: string; anio: string }) => {
+    setHistorialMes(filtros.mes);
+    setHistorialAnio(filtros.anio);
+    await refrescarEstado({ historialMes: filtros.mes, historialAnio: filtros.anio });
+  }, [refrescarEstado]);
 
   return {
-    estado,
-    diaSeleccionado,
-    setDiaSeleccionado,
-    focusPing,
-    setFocusPing,
-    billeteraRegistroId,
-    setBilleteraRegistroId,
-    rotarBilleteraRegistro,
-    ...rango,
-    historialMes,
-    setHistorialMes,
-    historialAnio,
-    setHistorialAnio,
-    generalConsolidado,
-    setGeneralConsolidado,
-    flashes,
-    cerrarFlash,
-    bottomToasts,
-    notificar,
-    lanzarToastSutil,
-    actualizarTextosLocal,
-    refrescarEstado,
-    handleActualizarConfig,
-    handleClicDia,
-    handleMoverDiaFlecha,
-    handleClicMesAnual,
-    handleSaltoMagico,
-    handleCambiarFiltrosHistorial,
+    estado, diaSeleccionado, setDiaSeleccionado, focusPing, setFocusPing,
+    billeteraRegistroId, setBilleteraRegistroId, ...rango,
+    historialMes, setHistorialMes, historialAnio, setHistorialAnio,
+    generalConsolidado, setGeneralConsolidado,
+    flashes, cerrarFlash, bottomToasts, notificar, lanzarToastSutil,
+    actualizarTextosLocal, refrescarEstado, handleActualizarConfig,
+    handleClicDia, handleMoverDiaFlecha, handleClicMesAnual,
+    handleSaltoMagico, handleCambiarFiltrosHistorial,
   };
 }

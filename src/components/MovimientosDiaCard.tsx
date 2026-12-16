@@ -11,10 +11,10 @@ interface MovimientosDiaCardProps {
   movimientosPeriodo: TransaccionDTO[];
   categorias: CategoriaDTO[];
   moneda: string;
-  alturaCompleta?: boolean;
   modoPrivacidad: boolean;
-  ultimosCreadosIds?: number[];
   expandido?: boolean;
+  alturaCompleta?: boolean;
+  ultimosCreadosIds?: number[];
   onEditarTx: (tx: TransaccionDTO) => void;
   onEliminarTx: (txId: number) => Promise<void>;
 }
@@ -72,84 +72,94 @@ export default function MovimientosDiaCard({
             alturaCompleta ? "is-full-sidebar" : ""
           }`.trim()}
         >
-          {delDia.map((tx) => (
-            <div key={tx.id} className={`day-movement-row ${ultimosCreadosIds.includes(tx.id) ? "is-just-created" : ""}`}>
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  minWidth: 0,
-                  flex: 1,
-                }}
-              >
-                <span
-                  className="cat-color-dot"
+          {delDia.map((tx) => {
+            const esUltimo = ultimosCreadosIds[0] === tx.id;
+            const esSecundario = ultimosCreadosIds[1] === tx.id;
+            const glowClass = esUltimo
+              ? "is-just-created"
+              : esSecundario
+              ? "is-recent-secondary"
+              : "";
+
+            return (
+              <div key={tx.id} className={`day-movement-row ${glowClass}`.trim()}>
+                <div
                   style={{
-                    width: "7px",
-                    height: "7px",
-                    backgroundColor:
-                      colorPorCategoria.get(tx.categoria) ?? "#3b82f6",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    minWidth: 0,
+                    flex: 1,
                   }}
-                />
-                <div style={{ minWidth: 0 }}>
-                  <div className="recent-mini-label">
-                    {tx.descripcion || tx.categoria}
-                  </div>
-                  <div
+                >
+                  <span
+                    className="cat-color-dot"
                     style={{
-                      fontSize: "0.7rem",
-                      color: "var(--text-muted)",
+                      width: "7px",
+                      height: "7px",
+                      backgroundColor:
+                        colorPorCategoria.get(tx.categoria) ?? "#3b82f6",
                     }}
-                  >
-                    {tx.categoria}
-                    {tx.billetera_nombre ? ` · ${tx.billetera_nombre}` : ""}
+                  />
+                  <div style={{ minWidth: 0 }}>
+                    <div className="recent-mini-label">
+                      {tx.descripcion || tx.categoria}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: "0.7rem",
+                        color: "var(--text-muted)",
+                      }}
+                    >
+                      {tx.categoria}
+                      {tx.billetera_nombre ? ` · ${tx.billetera_nombre}` : ""}
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  flexShrink: 0,
-                }}
-              >
-                <span
-                  className={`tabular-nums ${
-                    tx.tipo === "ingreso" ? "amt-in" : "amt-out"
-                  } ${modoPrivacidad ? "privacy-dots" : ""}`}
-                  style={{ fontSize: "0.8rem", fontWeight: 600 }}
+                <div
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    flexShrink: 0,
+                  }}
                 >
-                  {mostrarMontoMoneda(
-                    tx.monto_fmt,
-                    modoPrivacidad,
-                    moneda,
-                    tx.tipo === "ingreso" ? "+" : "-"
-                  )}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onEditarTx(tx)}
-                  className="btn btn-secondary btn-sm"
-                  style={{ padding: "2px 6px", fontSize: "0.72rem" }}
-                  title="Editar"
-                >
-                  ✏️
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void onEliminarTx(tx.id)}
-                  className="btn btn-danger btn-sm"
-                  style={{ padding: "2px 6px", fontSize: "0.72rem" }}
-                  title="Enviar a papelera"
-                >
-                  <AppIcon name="papelera" size={13} />
-                </button>
+                  <span
+                    className={`tabular-nums ${
+                      tx.tipo === "ingreso" ? "amt-in" : "amt-out"
+                    } ${modoPrivacidad ? "privacy-dots" : ""}`}
+                    style={{ fontSize: "0.8rem", fontWeight: 600 }}
+                  >
+                    {mostrarMontoMoneda(
+                      tx.monto_fmt,
+                      modoPrivacidad,
+                      moneda,
+                      tx.tipo === "ingreso" ? "+" : "-"
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onEditarTx(tx)}
+                    className="btn btn-secondary btn-sm"
+                    style={{ padding: "2px 6px", fontSize: "0.72rem" }}
+                    title="Editar"
+                  >
+                    ✏️
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void onEliminarTx(tx.id)}
+                    className="btn btn-danger btn-sm"
+                    style={{ padding: "2px 6px", fontSize: "0.72rem" }}
+                    title="Enviar a papelera"
+                  >
+                    <AppIcon name="papelera" size={13} />
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       ) : (
         <div
