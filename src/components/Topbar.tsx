@@ -211,7 +211,7 @@ export default function Topbar({
           )}
 
           <button type="button" className="btn btn-topbar-settings" onClick={onAbrirAjustes} title="Ajustes y Personalización">
-            <AppIcon name="ajustes" size={16} />
+            <AppIcon name="ajustes" size={18} />
             <span>Ajustes</span>
           </button>
         </div>

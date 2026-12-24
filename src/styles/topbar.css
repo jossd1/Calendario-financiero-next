@@ -130,7 +130,8 @@
   }
 
   .btn-topbar-settings {
-    padding: 7px 15px;
+    gap: 4px; /* ← Reduce la distancia entre el engranaje y la palabra "Ajustes" */
+    padding: 7px 14px;
     min-height: 36px;
     font-size: 0.85rem;
     border-radius: 10px;
@@ -146,6 +147,18 @@
     border-color: rgba(147, 197, 253, 0.7);
     color: #ffffff;
     transform: translateY(-1px);
+  }
+
+  .btn-topbar-settings svg,
+  .btn-topbar-settings .app-svg-icon {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .btn-topbar-settings:hover:not(:disabled) svg,
+  .btn-topbar-settings:hover:not(:disabled) .app-svg-icon {
+    transform: rotate(45deg) scale(1.14);
   }
 
   .topbar-palette-btn {
