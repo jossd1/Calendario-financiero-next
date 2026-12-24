@@ -58,7 +58,7 @@
   .month-card-row { display: flex; justify-content: space-between; font-size: 0.8rem; }
 
   .btn-volver-mes {
-    background-color: #0284c7;
+    background-color: #0da2ec;
     color: #ffffff;
     font-weight: 600;
     display: inline-flex;

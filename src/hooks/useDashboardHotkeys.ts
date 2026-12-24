@@ -79,7 +79,7 @@ export function useDashboardHotkeys({
         if (e.key === "ArrowDown") { e.preventDefault(); onMoverDiaFlecha(7); return; }
       }
 
-      if (!enVistaTodos && vista !== "general" && /^[0-9a-zA-Z.,]$/.test(e.key)) {
+      if (vista !== "general" && /^[0-9a-zA-Z.,]$/.test(e.key)) {
         e.preventDefault();
         onTeclaDirecta(e.key);
       }

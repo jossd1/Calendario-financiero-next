@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { categorias, presupuestos, transacciones } from "@/db/schema";
+import { billeteras, categorias, presupuestos, transacciones } from "@/db/schema";
 import { obtenerAjustesApp } from "@/lib/ajustes";
 import { obtenerHoyPeruISO } from "@/lib/format";
 import { obtenerPerfilActivo } from "@/lib/perfil";
@@ -19,6 +19,13 @@ export async function GET() {
     const { perfilActual } = await obtenerPerfilActivo();
     const { config, textos } = await obtenerAjustesApp();
 
+    const listaBilleteras = await db
+      .select()
+      .from(billeteras)
+      .where(eq(billeteras.perfil_id, perfilActual.id))
+      .orderBy(asc(billeteras.orden), asc(billeteras.id));
+    const mapaBil = new Map(listaBilleteras.map((b) => [b.id, b.nombre]));
+
     const listaCategorias = await db
       .select()
       .from(categorias)
@@ -35,11 +42,15 @@ export async function GET() {
       .where(eq(presupuestos.perfil_id, perfilActual.id));
 
     const payload = {
-      version: 2,
+      version: 3,
       exportado_en: new Date().toISOString(),
       perfil: perfilActual,
+      billeteras: listaBilleteras,
       categorias: listaCategorias,
-      transacciones: listaTransacciones,
+      transacciones: listaTransacciones.map((t) => ({
+        ...t,
+        billetera_nombre: t.billetera_id ? mapaBil.get(t.billetera_id) ?? null : null,
+      })),
       presupuestos: listaPresupuestos,
       ajustes: config,
       textos,
@@ -53,6 +64,7 @@ export async function GET() {
       headers: {
         "Content-Type": "application/json; charset=utf-8",
         "Content-Disposition": `attachment; filename="${nombreArchivo}"`,
+        "X-Export-Count": String(listaTransacciones.length),
       },
     });
   } catch (error) {

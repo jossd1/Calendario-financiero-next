@@ -67,14 +67,15 @@ export function mostrarMonto(
   );
 }
 
-export function obtenerHoyPeruISO(): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Lima",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
+export function obtenerHoyISO(): string {
+  const ahora = new Date();
+  const year = ahora.getFullYear();
+  const month = String(ahora.getMonth() + 1).padStart(2, "0");
+  const day = String(ahora.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
+
+export const obtenerHoyPeruISO = obtenerHoyISO;
 
 export function esFechaISOValida(valor: string | null | undefined): valor is string {
   if (!valor || !/^\d{4}-\d{2}-\d{2}$/.test(valor)) return false;

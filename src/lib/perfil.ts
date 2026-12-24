@@ -96,6 +96,11 @@ export async function asegurarCategoriasPerfil(perfilId: number): Promise<void> 
   }
 }
 
+export async function contarPerfiles(): Promise<number> {
+  const [{ total }] = await db.select({ total: count() }).from(perfiles);
+  return Number(total);
+}
+
 export async function obtenerPerfilActivo(): Promise<{
   perfiles: PerfilDTO[];
   perfilActual: PerfilDTO;

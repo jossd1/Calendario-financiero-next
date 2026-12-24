@@ -85,6 +85,32 @@ export default function DashboardClient({ initialEstado }: { initialEstado: Dash
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    const freq = window.localStorage.getItem("cf_backup_auto");
+    const ruta = window.localStorage.getItem("cf_backup_ruta")?.trim();
+    if (!ruta || (freq !== "diario" && freq !== "semanal")) return;
+    const ultimoMs = Number(window.localStorage.getItem("cf_backup_ultimo_ms") ?? "0");
+    const intervalo = freq === "semanal" ? 7 * 86400000 : 86400000;
+    if (Date.now() - ultimoMs < intervalo) return;
+
+    window.localStorage.setItem("cf_backup_ultimo_ms", String(Date.now()));
+    const maxRetencion = Number(window.localStorage.getItem("cf_backup_max") ?? "10") || 10;
+
+    void fetch("/api/backups", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ruta, maxRetencion }),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.ok && data.respaldo) {
+          ds.notificar("success", `💾 Respaldo automático guardado (${data.respaldo.nombre}).`);
+        }
+      })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const actions = useDashboardActions({
     estado, notificar: ds.notificar, lanzarToastSutil: ds.lanzarToastSutil,
     setDiaSeleccionado: ds.setDiaSeleccionado, setModoClick: ds.setModoClick,

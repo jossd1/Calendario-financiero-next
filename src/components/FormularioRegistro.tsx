@@ -152,6 +152,13 @@ export default function FormularioRegistro({
       return;
     }
 
+    if (enVistaTodos && analisisEntrada && !analisisEntrada.monto && analisisEntrada.billetera) {
+      onEstablecerBilleteraDefecto?.(analisisEntrada.billetera);
+      setMontoTexto("");
+      inputMontoRef.current?.focus();
+      return;
+    }
+
     if (analisisEntrada && !analisisEntrada.monto && analisisEntrada.cat) {
       setTipo(analisisEntrada.cat.tipo);
       setCategoria(analisisEntrada.cat.nombre);

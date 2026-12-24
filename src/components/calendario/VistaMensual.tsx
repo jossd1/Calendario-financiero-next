@@ -38,6 +38,7 @@ export default function VistaMensual({
   onClicDia,
 }: VistaMensualProps) {
   const { simbolo } = obtenerMonedaInfo(moneda);
+  const umbralK = simbolo.length >= 3 ? 1000 : 10000;
 
   return (
     <>
@@ -126,7 +127,7 @@ export default function VistaMensual({
                 {celda.ingresos > 0 && (
                   <span className="amt-in">
                     {mostrarMontoMoneda(
-                      formatoMonedaCompacto(celda.ingresos, moneda, 10000, 100000000),
+                      formatoMonedaCompacto(celda.ingresos, moneda, umbralK, 100000000),
                       modoPrivacidad,
                       moneda,
                       "+"
@@ -136,7 +137,7 @@ export default function VistaMensual({
                 {celda.egresos > 0 && (
                   <span className="amt-out">
                     {mostrarMontoMoneda(
-                      formatoMonedaCompacto(celda.egresos, moneda, 10000, 100000000),
+                      formatoMonedaCompacto(celda.egresos, moneda, umbralK, 100000000),
                       modoPrivacidad,
                       moneda,
                       "-"
@@ -153,7 +154,7 @@ export default function VistaMensual({
                     }}
                   >
                     {mostrarMontoMoneda(
-                      formatoMonedaCompacto(celda.neto, moneda, 10000, 100000000),
+                      formatoMonedaCompacto(celda.neto, moneda, umbralK, 100000000),
                       modoPrivacidad,
                       moneda
                     )}

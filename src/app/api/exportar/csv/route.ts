@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { and, desc, eq, gt } from "drizzle-orm";
 import { db } from "@/db";
-import { transacciones } from "@/db/schema";
+import { billeteras, transacciones } from "@/db/schema";
 import { formatearHoraLima, obtenerHoyPeruISO } from "@/lib/format";
 import { obtenerMonedaInfo } from "@/lib/monedas";
 import { obtenerPerfilActivo } from "@/lib/perfil";
@@ -27,6 +27,12 @@ export async function GET() {
     const { perfilActual } = await obtenerPerfilActivo();
     const monedaInfo = obtenerMonedaInfo(perfilActual.moneda);
 
+    const listaBilleteras = await db
+      .select()
+      .from(billeteras)
+      .where(eq(billeteras.perfil_id, perfilActual.id));
+    const mapaBil = new Map(listaBilleteras.map((b) => [b.id, b.nombre]));
+
     const filas = await db
       .select()
       .from(transacciones)
@@ -46,7 +52,9 @@ export async function GET() {
         "Hora",
         "Tipo",
         "Categoría",
+        "Billetera",
         "Descripción",
+        "Estado",
         "Moneda",
         `Monto (${monedaInfo.simbolo})`,
       ]
@@ -62,7 +70,9 @@ export async function GET() {
           formatearHoraLima(f.creado_en),
           f.tipo === "ingreso" ? "Ingreso" : "Egreso",
           f.categoria,
+          f.billetera_id ? mapaBil.get(f.billetera_id) ?? "" : "",
           f.descripcion ?? "",
+          f.estado ?? "pagado",
           `${monedaInfo.codigo} (${monedaInfo.simbolo})`,
           Number(f.monto).toFixed(2),
         ]
@@ -71,8 +81,7 @@ export async function GET() {
       );
     }
 
-    const bom = "\uFEFF";
-    const contenido = bom + lineas.join("\r\n");
+    const contenido = "\uFEFF" + lineas.join("\r\n");
     const slugPerfil = perfilActual.nombre
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "_")
@@ -84,6 +93,7 @@ export async function GET() {
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
         "Content-Disposition": `attachment; filename="${nombreArchivo}"`,
+        "X-Export-Count": String(filas.length),
       },
     });
   } catch (error) {
