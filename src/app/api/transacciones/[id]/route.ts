@@ -45,10 +45,11 @@ export async function PUT(
       !categoria ||
       !esFechaISOValida(fechaStr) ||
       !Number.isFinite(montoNum) ||
-      montoNum <= 0
+      montoNum <= 0 ||
+      montoNum > 999999.99
     ) {
       return NextResponse.json(
-        { ok: false, error: "Monto, fecha o categoría inválidos." },
+        { ok: false, error: "Monto, fecha o categoría inválidos (máx. 999,999.99)." },
         { status: 400 }
       );
     }

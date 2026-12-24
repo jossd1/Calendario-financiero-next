@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import AppIcon from "@/components/AppIcon";
 import { MESES_ES, formatearFechaDMY, parseIsoDateParts } from "@/lib/format";
 import { mostrarMontoMoneda } from "@/lib/monedas";
@@ -17,6 +17,7 @@ interface MovimientosDiaCardProps {
   ultimosCreadosIds?: number[];
   onEditarTx: (tx: TransaccionDTO) => void;
   onEliminarTx: (txId: number) => Promise<void>;
+  onMarcarPagado?: (tx: TransaccionDTO) => Promise<void>;
 }
 
 export default function MovimientosDiaCard({
@@ -30,7 +31,10 @@ export default function MovimientosDiaCard({
   ultimosCreadosIds = [],
   onEditarTx,
   onEliminarTx,
+  onMarcarPagado,
 }: MovimientosDiaCardProps) {
+  const [pagandoId, setPagandoId] = useState<number | null>(null);
+
   const colorPorCategoria = useMemo(() => {
     const mapa = new Map<string, string>();
     for (const c of categorias) {
@@ -46,6 +50,16 @@ export default function MovimientosDiaCard({
 
   const parts = parseIsoDateParts(fechaDia);
   const tituloDiaCorto = `${String(parts.day).padStart(2, "0")} ${MESES_ES[parts.month]?.slice(0, 3) ?? ""}`;
+
+  const handleConfirmarPago = async (tx: TransaccionDTO) => {
+    if (!onMarcarPagado) return;
+    setPagandoId(tx.id);
+    try {
+      await onMarcarPagado(tx);
+    } finally {
+      setPagandoId(null);
+    }
+  };
 
   return (
     <aside className="panel day-movements-card">
@@ -75,10 +89,13 @@ export default function MovimientosDiaCard({
           {delDia.map((tx) => {
             const esUltimo = ultimosCreadosIds[0] === tx.id;
             const esSecundario = ultimosCreadosIds[1] === tx.id;
+            const esPendiente = tx.estado !== "pagado";
             const glowClass = esUltimo
               ? "is-just-created"
               : esSecundario
               ? "is-recent-secondary"
+              : esPendiente
+              ? "is-pending-row"
               : "";
 
             return (
@@ -103,6 +120,11 @@ export default function MovimientosDiaCard({
                   />
                   <div style={{ minWidth: 0 }}>
                     <div className="recent-mini-label">
+                      {esPendiente && (
+                        <span className="pending-hourglass" title={`Estado: ${tx.estado}`}>
+                          ⏳
+                        </span>
+                      )}
                       {tx.descripcion || tx.categoria}
                     </div>
                     <div
@@ -138,6 +160,17 @@ export default function MovimientosDiaCard({
                       tx.tipo === "ingreso" ? "+" : "-"
                     )}
                   </span>
+                  {esPendiente && onMarcarPagado && (
+                    <button
+                      type="button"
+                      disabled={pagandoId === tx.id}
+                      onClick={() => void handleConfirmarPago(tx)}
+                      className="btn-quick-paid"
+                      title="Marcar como pagado"
+                    >
+                      {pagandoId === tx.id ? "..." : "✓ Pagado"}
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => onEditarTx(tx)}

@@ -24,6 +24,7 @@ export interface AjustesAppConfig {
   mostrarBotonPaletaTopbar: boolean;
   categoriaPredeterminada: string;
   alertaTopeDiario: number;
+  categoriasPredeterminadasPorPerfil?: Record<number, string>;
   densidad: "comoda" | "compacta";
   generalMostrarAhorro: boolean;
   generalMostrarEvolucion: boolean;

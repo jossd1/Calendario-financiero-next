@@ -6,6 +6,7 @@ import BilleteraEdicionForm from "@/components/modales/BilleteraEdicionForm";
 import type { BilleteraDTO } from "@/types";
 
 interface BilleterasListaTabProps {
+  perfilId: number;
   billeteras: BilleteraDTO[];
   nombrePerfil: string;
   armadoKey: string | null;
@@ -18,7 +19,7 @@ interface BilleterasListaTabProps {
 }
 
 export default function BilleterasListaTab({
-  billeteras, nombrePerfil, armadoKey, procesando,
+  perfilId, billeteras, nombrePerfil, armadoKey, procesando, 
   onArmar, onProcesando, onReordenar, onActualizado, onNotificar,
 }: BilleterasListaTabProps) {
   const [nombre, setNombre] = useState("");
@@ -48,7 +49,12 @@ export default function BilleterasListaTab({
     try {
       const res = await fetch(editBil ? `/api/billeteras/${editBil.id}` : "/api/billeteras", {
         method: editBil ? "PUT" : "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nombre: nombre.trim(), atajo: atajo.trim() || nombre.trim().slice(0, 1).toLowerCase(), icono: icono.trim() || "💳" }),
+        body: JSON.stringify({
+          perfil_id: perfilId,
+          nombre: nombre.trim(),
+          atajo: atajo.trim() || nombre.trim().slice(0, 1).toLowerCase(),
+          icono: icono.trim() || "💳",
+        }),
       });
       const data = await res.json();
       if (!data.ok) return onNotificar("error", data.error ?? "Error.");
@@ -61,7 +67,7 @@ export default function BilleterasListaTab({
   const eliminar = async (id: number) => {
     const key = `b-${id}`;
     if (armadoKey !== key) return onArmar(key);
-    const res = await fetch(`/api/billeteras/${id}`, { method: "DELETE" });
+    const res = await fetch(`/api/billeteras/${id}?perfil_id=${perfilId}`, { method: "DELETE" });
     const data = await res.json();
     if (!data.ok) return onNotificar("error", data.error ?? "No se pudo eliminar.");
     onNotificar("success", "Billetera eliminada.");

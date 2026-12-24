@@ -54,6 +54,32 @@ export function formatoMoneda(
   return `${signo}${simbolo} ${formateado}`;
 }
 
+export function formatoMonedaCompacto(
+  valor: number | string | null | undefined,
+  codigoMoneda?: string | null,
+  umbralK = 10000,
+  umbralM = 100000000
+): string {
+  const numero = Number(valor ?? 0);
+  const seguro = Number.isFinite(numero) ? numero : 0;
+  const abs = Math.abs(seguro);
+
+  if (abs < umbralK && abs < umbralM) {
+    return formatoMoneda(seguro, codigoMoneda);
+  }
+
+  const { simbolo } = obtenerMonedaInfo(codigoMoneda);
+  const signo = seguro < 0 ? "-" : "";
+
+  if (abs >= umbralM) {
+    const valM = (abs / 1_000_000).toFixed(1).replace(/\.0$/, "");
+    return `${signo}${simbolo} ${valM}M`;
+  }
+
+  const valK = (abs / 1_000).toFixed(1).replace(/\.0$/, "");
+  return `${signo}${simbolo} ${valK}k`;
+}
+
 export function mostrarMontoMoneda(
   textoFormateado: string,
   modoPrivacidad: boolean,

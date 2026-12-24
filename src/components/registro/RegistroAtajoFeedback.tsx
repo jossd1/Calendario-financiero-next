@@ -9,6 +9,7 @@ interface RegistroAtajoFeedbackProps {
   modoSimple: boolean;
   analisisEntrada: ResultadoAtajo | null;
   bilActivo: BilleteraDTO | null;
+  categoriaDefecto?: { nombre: string; color: string } | null;
   fechaSeleccionada: string;
   animacionDescripcion?: boolean;
 }
@@ -18,6 +19,7 @@ export default function RegistroAtajoFeedback({
   modoSimple,
   analisisEntrada,
   bilActivo,
+  categoriaDefecto,
   fechaSeleccionada,
   animacionDescripcion = true,
 }: RegistroAtajoFeedbackProps) {
@@ -69,6 +71,7 @@ export default function RegistroAtajoFeedback({
 
   const mostrarHint =
     Boolean(analisisEntrada?.cat) ||
+    Boolean(analisisEntrada?.billetera) ||
     Boolean(analisisEntrada?.sufijo) ||
     Boolean(analisisEntrada?.billeteraInvalida) ||
     Boolean(descripcionExtra) ||
@@ -86,21 +89,39 @@ export default function RegistroAtajoFeedback({
     ? "var(--range-end-color)"
     : "var(--text-secondary)";
 
+  const textoIzquierda = analisisEntrada?.billeteraInvalida
+    ? `Billetera "${analisisEntrada.billeteraInvalida}" no encontrada`
+    : analisisEntrada?.cat && analisisEntrada.monto
+    ? `⚡ [${analisisEntrada.cat.atajo}] → ${analisisEntrada.cat.nombre}${
+        bilActivo ? ` · ${bilActivo.icono} ${bilActivo.nombre}` : ""
+      }`
+    : analisisEntrada?.cat && !analisisEntrada.monto
+    ? `Enter: fijar "${analisisEntrada.cat.nombre}" por defecto`
+    : analisisEntrada?.billetera && !analisisEntrada.monto
+    ? `Enter: fijar ${analisisEntrada.billetera.icono} ${analisisEntrada.billetera.nombre} por defecto`
+    : analisisEntrada?.sufijo
+    ? `Sin coincidencia literal para "${analisisEntrada.sufijo}"`
+    : `📅 ${formatearFechaDMY(fechaSeleccionada)}${
+        bilActivo ? ` · ${bilActivo.icono} ${bilActivo.nombre}` : ""
+      }`;
+
   return (
     <>
-      <small style={{ fontSize: "0.72rem", marginTop: "-6px", color: colorHint }}>
-        {analisisEntrada?.billeteraInvalida
-          ? `Billetera "${analisisEntrada.billeteraInvalida}" no encontrada`
-          : analisisEntrada?.cat
-          ? `⚡ [${analisisEntrada.cat.atajo}] → ${analisisEntrada.cat.nombre}${
-              bilActivo ? ` · ${bilActivo.icono} ${bilActivo.nombre}` : ""
-            }`
-          : analisisEntrada?.sufijo
-          ? `Sin coincidencia literal para "${analisisEntrada.sufijo}"`
-          : `📅 ${formatearFechaDMY(fechaSeleccionada)}${
-              bilActivo ? ` · ${bilActivo.icono} ${bilActivo.nombre}` : ""
-            }`}
-      </small>
+      <div className="reg-meta-footer">
+        <small style={{ fontSize: "0.72rem", color: colorHint }}>
+          {textoIzquierda}
+        </small>
+
+        {categoriaDefecto && (
+          <small className="reg-meta-cat" title={`Categoría por defecto: ${categoriaDefecto.nombre}`}>
+            <span
+              className="cat-color-dot"
+              style={{ width: "7px", height: "7px", backgroundColor: categoriaDefecto.color }}
+            />
+            <span>{categoriaDefecto.nombre}</span>
+          </small>
+        )}
+      </div>
 
       {descripcionExtra && (
         <div className={`reg-desc-chip ${animacionDescripcion ? "is-animated" : ""}`}>

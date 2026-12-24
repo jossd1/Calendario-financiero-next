@@ -34,6 +34,9 @@ interface DashboardWorkspaceProps {
   historialMes: string;
   historialAnio: string;
   editModeTextos: boolean;
+  onMarcarPagado?: (tx: TransaccionDTO) => Promise<void>;
+  onEstablecerBilleteraDefecto: (bil: import("@/types").BilleteraDTO) => void;
+  onEstablecerCategoriaDefecto: (cat: import("@/types").CategoriaDTO) => Promise<void>;
   onGuardarTexto: (clave: string, valor: string) => void;
   onCambiarVista: (v: VistaCalendario) => void;
   onToggleKpiModoGeneral: () => void;
@@ -143,6 +146,7 @@ export default function DashboardWorkspace(p: DashboardWorkspaceProps) {
             panelRef={p.calPanelRef}
             rangoDesde={p.rangoDesde}
             rangoHasta={p.rangoHasta}
+            onMarcarPagado={p.onMarcarPagado}
             semanasCalendario={estado.semanas_calendario}
             diasSemanaVista={estado.dias_semana_vista}
             mesesAnual={estado.meses_anual}
@@ -166,34 +170,38 @@ export default function DashboardWorkspace(p: DashboardWorkspaceProps) {
           />
 
           <div className="sidebar-stack">
-            {!enVistaTodos && (
-              <FormularioRegistro
-                moneda={moneda}
-                billeteras={estado.billeteras}
-                billeteraId={p.billeteraRegistroId}
-                categoriasEgreso={estado.categorias_egreso}
-                categoriasIngreso={estado.categorias_ingreso}
-                categoriaPredeterminada={estado.ajustes.categoriaPredeterminada}
-                barraPreviewRegistro={estado.ajustes.barraPreviewRegistro}
-                limitarAnios={estado.ajustes.limitarAniosCalendario}
-                fechaSeleccionada={p.diaSeleccionado}
-                hoyIso={estado.hoy_iso}
-                animacionDescripcion={estado.ajustes.animacionDescripcionAtajo}
-                focusPing={p.focusPing}
-                teclaPendiente={p.teclaPendiente}
-                textos={estado.textos}
-                editModeTextos={p.editModeTextos}
-                onConsumirTeclaPendiente={p.onConsumirTeclaPendiente}
-                onGuardarTexto={p.onGuardarTexto}
-                onCambiarFechaSeleccionada={p.onCambiarFechaSeleccionada}
-                onMoverDiaFlecha={p.onMoverDiaFlecha}
-                onRotarBilletera={p.onRotarBilletera}
-                onModoSimpleChange={p.onModoSimpleChange}
-                onRegistrarExito={p.onRegistrarExito}
-                onNotificar={p.onNotificar}
-                onToastSutil={p.onToastSutil}
-              />
-            )}
+            <FormularioRegistro
+              moneda={moneda}
+              billeteras={estado.billeteras}
+              billeteraId={p.billeteraRegistroId}
+              enVistaTodos={enVistaTodos}
+              categoriasEgreso={estado.categorias_egreso}
+              categoriasIngreso={estado.categorias_ingreso}
+              categoriaPredeterminada={
+                estado.ajustes.categoriasPredeterminadasPorPerfil?.[estado.perfil_actual.id] ??
+                estado.ajustes.categoriaPredeterminada
+              }
+              onEstablecerBilleteraDefecto={p.onEstablecerBilleteraDefecto}
+              onEstablecerCategoriaDefecto={p.onEstablecerCategoriaDefecto}
+              barraPreviewRegistro={estado.ajustes.barraPreviewRegistro}
+              limitarAnios={estado.ajustes.limitarAniosCalendario}
+              fechaSeleccionada={p.diaSeleccionado}
+              hoyIso={estado.hoy_iso}
+              animacionDescripcion={estado.ajustes.animacionDescripcionAtajo}
+              focusPing={p.focusPing}
+              teclaPendiente={p.teclaPendiente}
+              textos={estado.textos}
+              editModeTextos={p.editModeTextos}
+              onConsumirTeclaPendiente={p.onConsumirTeclaPendiente}
+              onGuardarTexto={p.onGuardarTexto}
+              onCambiarFechaSeleccionada={p.onCambiarFechaSeleccionada}
+              onMoverDiaFlecha={p.onMoverDiaFlecha}
+              onRotarBilletera={p.onRotarBilletera}
+              onModoSimpleChange={p.onModoSimpleChange}
+              onRegistrarExito={p.onRegistrarExito}
+              onNotificar={p.onNotificar}
+              onToastSutil={p.onToastSutil}
+            />
 
             {estado.ajustes.mostrarMovimientosDia && (
               <MovimientosDiaCard
@@ -202,8 +210,9 @@ export default function DashboardWorkspace(p: DashboardWorkspaceProps) {
                 movimientosPeriodo={estado.movimientos_periodo}
                 categorias={estado.categorias}
                 moneda={moneda}
-                alturaCompleta={enVistaTodos}
-                expandido={p.modoSimpleForm || enVistaTodos}
+                onMarcarPagado={p.onMarcarPagado}
+                alturaCompleta={false}
+                expandido={p.modoSimpleForm}
                 modoPrivacidad={estado.ajustes.modoPrivacidad}
                 onEditarTx={p.onEditarTx}
                 onEliminarTx={p.onEliminarTx}
@@ -245,26 +254,29 @@ export default function DashboardWorkspace(p: DashboardWorkspaceProps) {
               onNotificar={p.onNotificar}
             />
           )}
-          <TablaTransacciones
-            initialItems={estado.transacciones_historial}
-            tituloPeriodo={estado.titulo_periodo}
-            hoyAnio={estado.hoy_iso.slice(0, 4)}
-            mesPeriodoActivo={estado.fecha_ref.slice(5, 7)}
-            anioPeriodoActivo={estado.fecha_ref.slice(0, 4)}
-            moneda={moneda}
-            todasCategorias={estado.categorias}
-            billeteras={estado.billeteras}
-            filtroMes={p.historialMes}
-            filtroAnio={p.historialAnio}
-            sinLimiteHistorial={estado.ajustes.sinLimiteHistorial}
-            modoPrivacidad={estado.ajustes.modoPrivacidad}
-            textos={estado.textos}
-            editModeTextos={p.editModeTextos}
-            onGuardarTexto={p.onGuardarTexto}
-            onCambiarFiltros={p.onCambiarFiltrosHistorial}
-            onEditarTx={p.onEditarTx}
-            onEliminarTx={p.onEliminarTx}
-          />
+          {estado.vista !== "general" && (
+            <TablaTransacciones
+              initialItems={estado.transacciones_historial}
+              tituloPeriodo={estado.titulo_periodo}
+              hoyAnio={estado.hoy_iso.slice(0, 4)}
+              mesPeriodoActivo={estado.fecha_ref.slice(5, 7)}
+              anioPeriodoActivo={estado.fecha_ref.slice(0, 4)}
+              moneda={moneda}
+              onMarcarPagado={p.onMarcarPagado}
+              todasCategorias={estado.categorias}
+              billeteras={estado.billeteras}
+              filtroMes={p.historialMes}
+              filtroAnio={p.historialAnio}
+              sinLimiteHistorial={estado.ajustes.sinLimiteHistorial}
+              modoPrivacidad={estado.ajustes.modoPrivacidad}
+              textos={estado.textos}
+              editModeTextos={p.editModeTextos}
+              onGuardarTexto={p.onGuardarTexto}
+              onCambiarFiltros={p.onCambiarFiltrosHistorial}
+              onEditarTx={p.onEditarTx}
+              onEliminarTx={p.onEliminarTx}
+            />
+          )}
         </>
       )}
     </main>

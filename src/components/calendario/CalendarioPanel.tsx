@@ -40,6 +40,7 @@ interface CalendarioPanelProps {
   editModeTextos: boolean;
   fechaAnterior: string;
   fechaSiguiente: string;
+  onMarcarPagado?: (tx: TransaccionDTO) => Promise<void>;
   onNavegarPeriodo: (fecha: string) => void;
   onGuardarTexto: (clave: string, valor: string) => void;
   onCambiarModoClick: (modo: ModoCalendarioClick) => void;
@@ -75,6 +76,7 @@ export default function CalendarioPanel({
   panelRef,
   fechaAnterior,
   fechaSiguiente,
+  onMarcarPagado,
   onIrHoy,
   onNavegarPeriodo,
   onGuardarTexto,
@@ -169,6 +171,7 @@ export default function CalendarioPanel({
 
       {vista === "dia" && (
         <VistaDia
+          onMarcarPagado={onMarcarPagado}
           transaccionesDia={transaccionesDia} moneda={moneda} colorPorCategoria={colorPorCategoria}
           modoPrivacidad={modoPrivacidad} onEditarTx={onEditarTx} onEliminarTx={onEliminarTx}
         />

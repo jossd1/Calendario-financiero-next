@@ -27,10 +27,8 @@ export default function CalendarioHeader({
   fechaSiguiente,
   modoClick,
   textos,
-  editModeTextos,
   onNavegarPeriodo,
   onIrHoy,
-  onGuardarTexto,
   onAbrirBuscadorMagico,
   onVolverAlMes,
   onCambiarModoClick,
@@ -47,55 +45,48 @@ export default function CalendarioHeader({
       : "tituloCalendarioMensual";
 
   return (
-    <div className="panel-header">
-      <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
-        <h3 className="panel-title">
-          <EditableText
-            clave={claveTitulo}
-            textos={textos}
-            editMode={editModeTextos}
-            onGuardarTexto={onGuardarTexto}
-          />
-        </h3>
+    <div className="panel-header cal-header-grid">
+      <h3 className="panel-title">
+        <EditableText clave={claveTitulo} textos={textos} />
+      </h3>
 
-        <div className={`period-pill-unified ${pulsado ? "is-clicked" : ""}`}>
-          <button
-            type="button"
-            className="period-pill-arrow"
-            onClick={() => onNavegarPeriodo(fechaAnterior)}
-            title="Periodo anterior"
-            aria-label="Periodo anterior"
-          >
-            ‹
-          </button>
-          <div className="period-pill-divider" />
-          <button
-            type="button"
-            className="period-pill-center"
-            onClick={() => {
-              setPulsado(true);
-              setTimeout(() => setPulsado(false), 450);
-              onIrHoy();
-            }}
-            title="Ir a Hoy (Ctrl+I)"
-          >
-            <span className="period-cal-ico">📅</span>
-            <span>{tituloPeriodo}</span>
-          </button>
-          <div className="period-pill-divider" />
-          <button
-            type="button"
-            className="period-pill-arrow"
-            onClick={() => onNavegarPeriodo(fechaSiguiente)}
-            title="Periodo siguiente"
-            aria-label="Periodo siguiente"
-          >
-            ›
-          </button>
-        </div>
+      <div className={`period-pill-unified ${pulsado ? "is-clicked" : ""}`}>
+        <button
+          type="button"
+          className="period-pill-arrow"
+          onClick={() => onNavegarPeriodo(fechaAnterior)}
+          title="Periodo anterior"
+          aria-label="Periodo anterior"
+        >
+          ‹
+        </button>
+        <div className="period-pill-divider" />
+        <button
+          type="button"
+          className="period-pill-center"
+          onClick={() => {
+            setPulsado(true);
+            setTimeout(() => setPulsado(false), 450);
+            onIrHoy();
+          }}
+          title="Ir a Hoy (Ctrl+I)"
+        >
+          <span className="period-cal-ico">📅</span>
+          <span>{tituloPeriodo}</span>
+        </button>
+        <div className="period-pill-divider" />
+        <button
+          type="button"
+          className="period-pill-arrow"
+          onClick={() => onNavegarPeriodo(fechaSiguiente)}
+          title="Periodo siguiente"
+          aria-label="Periodo siguiente"
+        >
+          ›
+        </button>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+      <div className="cal-header-tools">
         <button
           type="button"
           onClick={onAbrirBuscadorMagico}
@@ -119,31 +110,24 @@ export default function CalendarioHeader({
         {vista === "dia" ? (
           <button
             type="button"
-            onClick={() => {
-              if (!editModeTextos) onVolverAlMes();
-            }}
+            onClick={onVolverAlMes}
             className="btn btn-sm btn-volver-mes"
           >
-            <EditableText
-              clave="btnVolverAlMes"
-              textos={textos}
-              editMode={editModeTextos}
-              onGuardarTexto={onGuardarTexto}
-            />
+            <EditableText clave="btnVolverAlMes" textos={textos} />
           </button>
         ) : (
           <div className="mode-pill-group" role="group" aria-label="Modo de clic">
             <button
               type="button"
-              onMouseDown={(e) => { if (!editModeTextos) e.preventDefault(); }}
-              onClick={() => { if (!editModeTextos) onCambiarModoClick("precargar"); }}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => onCambiarModoClick("precargar")}
               className={`mode-pill-btn ${modoClick === "precargar" ? "active-fecha" : ""}`}
             >
-              <EditableText clave="modoFecha" textos={textos} editMode={editModeTextos} onGuardarTexto={onGuardarTexto} />
+              <EditableText clave="modoFecha" textos={textos} />
             </button>
             <button
               type="button"
-              onClick={() => { if (!editModeTextos) onCambiarModoClick("ver_dia"); }}
+              onClick={() => onCambiarModoClick("ver_dia")}
               className={`mode-pill-btn ${
                 modoClick === "ver_dia"
                   ? vista === "anual"
@@ -152,19 +136,14 @@ export default function CalendarioHeader({
                   : ""
               }`}
             >
-              <EditableText
-                clave={vista === "anual" ? "modoVerMes" : "modoVerDia"}
-                textos={textos}
-                editMode={editModeTextos}
-                onGuardarTexto={onGuardarTexto}
-              />
+              <EditableText clave={vista === "anual" ? "modoVerMes" : "modoVerDia"} textos={textos} />
             </button>
             <button
               type="button"
-              onClick={() => { if (!editModeTextos) onCambiarModoClick("analizar_dia"); }}
+              onClick={() => onCambiarModoClick("analizar_dia")}
               className={`mode-pill-btn ${modoClick === "analizar_dia" ? "active-analizar" : ""}`}
             >
-              <EditableText clave="modoAnalizar" textos={textos} editMode={editModeTextos} onGuardarTexto={onGuardarTexto} />
+              <EditableText clave="modoAnalizar" textos={textos} />
             </button>
           </div>
         )}

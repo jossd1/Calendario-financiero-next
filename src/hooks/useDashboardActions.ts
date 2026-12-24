@@ -7,6 +7,7 @@ import type {
   DashboardEstadoDTO,
   ModoAnalisis,
   ModoCalendarioClick,
+  TransaccionDTO,
 } from "@/types";
 
 interface UseDashboardActionsParams {
@@ -179,10 +180,41 @@ export function useDashboardActions(params: UseDashboardActionsParams) {
     [lanzarToastSutil]
   );
 
+  const handleMarcarPagado = useCallback(
+    async (tx: TransaccionDTO) => {
+      try {
+        const res = await fetch(`/api/transacciones/${tx.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            tipo: tx.tipo,
+            monto: tx.monto,
+            categoria: tx.categoria,
+            descripcion: tx.descripcion,
+            fecha: tx.fecha_iso,
+            billetera_id: tx.billetera_id,
+            estado: "pagado",
+          }),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          notificar("error", data.error ?? "No se pudo confirmar el pago.");
+          return;
+        }
+        notificar("success", "Movimiento confirmado como Pagado.");
+        await refrescarEstado();
+      } catch {
+        notificar("error", "Error de red al confirmar el pago.");
+      }
+    },
+    [notificar, refrescarEstado]
+  );
+
   return {
     handleCambiarPerfil,
     handleRotarPerfil,
     handleCambiarBilletera,
+    handleMarcarPagado,
     handleEliminarTx,
     handleResetInicio,
     verificarAlertaTope,

@@ -333,4 +333,54 @@
       transform: translateY(0);
     }
   }
+
+  .reg-input-wrap {
+    display: flex;
+    align-items: center;
+    background-color: rgba(6, 9, 17, 0.88);
+    border: 1px solid transparent;
+    border-radius: 10px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .reg-input-wrap:focus-within {
+    border-color: var(--neutral-color);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+  }
+
+  .reg-wallet-prefix {
+    padding-left: 11px;
+    font-size: 0.95rem;
+    line-height: 1;
+    user-select: none;
+    flex-shrink: 0;
+  }
+
+  .reg-input-wrap .input-control {
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+  }
+
+  .reg-input-wrap .input-control:focus {
+    box-shadow: none;
+  }
+
+  .reg-meta-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: -6px;
+  }
+
+  .reg-meta-cat {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
 }

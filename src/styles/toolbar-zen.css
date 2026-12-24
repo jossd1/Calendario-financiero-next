@@ -14,18 +14,20 @@
   .view-tab-general.active { background: linear-gradient(135deg, #0284c7, #10b981); border-color: transparent; color: #ffffff; box-shadow: 0 3px 12px rgba(16, 185, 129, 0.28); }
   .btn-kpi-general-active { background: linear-gradient(135deg, rgba(2, 132, 199, 0.48), rgba(16, 185, 129, 0.48)); border-color: rgba(16, 185, 129, 0.65); color: #ffffff; }
 
-  .period-pill-unified {
-    display: inline-flex; align-items: stretch; border-radius: 12px; overflow: hidden;
-    background-color: #04212e; border: 1.5px solid #094e6a;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); transition: transform 0.08s ease, border-color 0.15s ease;
+  
+  .cal-header-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  @media (min-width: 960px) {
+    .cal-header-grid { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+    .cal-header-grid .period-pill-unified { justify-self: center; }
+    .cal-header-tools { justify-self: end; }
   }
-  .period-pill-unified:active { transform: scale(0.97); }
+
   .period-pill-unified.is-clicked { animation: tacticalPulse 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
   .period-pill-unified.is-clicked .period-cal-ico { animation: iconHop 0.35s ease; }
-  .period-pill-arrow { width: 32px; border: none; background: transparent; color: #489bb8; font-size: 1.15rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: background-color 0.14s ease, color 0.14s ease; }
+  .period-pill-arrow { width: 34px; border: none; background: transparent; color: #489bb8; font-size: 1.2rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: background-color 0.14s ease, color 0.14s ease; }
   .period-pill-arrow:hover { color: #ffffff; background-color: rgba(255, 255, 255, 0.08); }
   .period-pill-divider { width: 1px; background-color: #094e6a; flex-shrink: 0; }
-  .period-pill-center { border: none; background: transparent; color: #00c0fa; padding: 6px 14px; min-width: 180px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: var(--font-display); font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; transition: background-color 0.14s ease; }
+  .period-pill-center { border: none; background: transparent; color: #00c0fa; padding: 7px 16px; min-width: 196px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: var(--font-display); font-size: 1.13rem; font-weight: 700; letter-spacing: -0.01em; transition: background-color 0.14s ease; }
   .period-pill-center:hover { background-color: rgba(255, 255, 255, 0.05); }
 
   .period-badge-todos-special {
@@ -61,10 +63,28 @@
   .calendar-zen-notch::before, .calendar-zen-notch::after { content: ""; position: absolute; bottom: 0; width: 10px; height: 10px; }
   .calendar-zen-notch::before { left: -10px; border-bottom-right-radius: 10px; box-shadow: 4px 4px 0 2px var(--bg-surface); }
   .calendar-zen-notch::after { right: -10px; border-bottom-left-radius: 10px; box-shadow: -4px 4px 0 2px var(--bg-surface); }
+  .cal-header-grid { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .cal-header-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  @media (min-width: 960px) {
+    .cal-header-grid { display: grid; grid-template-columns: minmax(0, 0.8fr) auto minmax(0, 1.2fr); align-items: center; }
+    .cal-header-grid .period-pill-unified { justify-self: center; }
+    .cal-header-tools { justify-self: end; }
+  }
+
+  .period-pill-unified {
+    display: inline-flex; align-items: stretch; border-radius: 12px; overflow: hidden;
+    background-color: #04212e; border: 1.5px solid #094e6a;
+    box-shadow: inset 0 1px 0 0 rgba(103, 232, 249, 0.16), 0 3px 0 0 #01090c;
+    transition: transform 0.08s ease, border-color 0.15s ease, box-shadow 0.08s ease;
+  }
+  .period-pill-unified:active {
+    transform: translateY(2px);
+    box-shadow: inset 0 1px 0 0 rgba(103, 232, 249, 0.16), 0 1px 0 0 #01090c;
+  }
 }
 
 @keyframes tacticalPulse {
-  0% { box-shadow: inset 0 0 18px rgba(16, 185, 129, 0.55), 0 0 14px rgba(56, 189, 248, 0.35); border-color: rgba(16, 185, 129, 0.8); color: #ffffff; }
-  100% { box-shadow: inset 0 0 0 transparent; border-color: #094e6a; color: #00b4f0; }
+  0% { box-shadow: inset 0 0 18px rgba(16, 185, 129, 0.55), 0 0 14px rgba(56, 189, 248, 0.35), 0 3px 0 0 #01090c; border-color: rgba(16, 185, 129, 0.8); color: #ffffff; }
+  100% { box-shadow: inset 0 1px 0 0 rgba(103, 232, 249, 0.16), 0 3px 0 0 #01090c; border-color: #094e6a; color: #00b4f0; }
 }
 @keyframes iconHop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-3px) scale(1.15); } }

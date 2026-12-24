@@ -10,6 +10,7 @@ interface VistaDiaProps {
   moneda: string;
   colorPorCategoria: Map<string, string>;
   modoPrivacidad: boolean;
+  onMarcarPagado?: (tx: TransaccionDTO) => Promise<void>;
   onEditarTx: (tx: TransaccionDTO) => void;
   onEliminarTx: (txId: number) => Promise<void>;
 }
@@ -19,6 +20,7 @@ export default function VistaDia({
   moneda,
   colorPorCategoria,
   modoPrivacidad,
+  onMarcarPagado,
   onEditarTx,
   onEliminarTx,
 }: VistaDiaProps) {
@@ -96,8 +98,10 @@ export default function VistaDia({
           </thead>
           <tbody>
             {filtradas.length > 0 ? (
-              filtradas.map((tx, idx) => (
-                <tr key={tx.id}>
+              filtradas.map((tx, idx) => {
+                const esPendiente = tx.estado !== "pagado";
+                return (
+                <tr key={tx.id} className={esPendiente ? "is-pending-row" : undefined}>
                   <td
                     className="tabular-nums"
                     style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}
@@ -133,6 +137,11 @@ export default function VistaDia({
                             colorPorCategoria.get(tx.categoria) ?? "#3b82f6",
                         }}
                       />
+                      {esPendiente && (
+                        <span className="pending-hourglass" title={`Estado: ${tx.estado}`}>
+                          ⏳
+                        </span>
+                      )}
                       {tx.categoria}
                     </span>
                   </td>
@@ -154,6 +163,16 @@ export default function VistaDia({
                   </td>
                   <td className="num">
                     <div className="row-actions">
+                      {esPendiente && onMarcarPagado && (
+                        <button
+                          type="button"
+                          onClick={() => void onMarcarPagado(tx)}
+                          className="btn-quick-paid"
+                          title="Marcar como pagado"
+                        >
+                          ✓ Pagado
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => onEditarTx(tx)}
@@ -181,7 +200,8 @@ export default function VistaDia({
                     </div>
                   </td>
                 </tr>
-              ))
+                );
+              })
             ) : (
               <tr>
                 <td colSpan={7}>

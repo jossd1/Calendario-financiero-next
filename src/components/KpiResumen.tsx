@@ -2,7 +2,11 @@
 
 import type { CSSProperties } from "react";
 import EditableText from "@/components/EditableText";
-import { formatoMoneda, mostrarMontoMoneda } from "@/lib/monedas";
+import {
+  formatoMoneda,
+  formatoMonedaCompacto,
+  mostrarMontoMoneda,
+} from "@/lib/monedas";
 import type { ComparativaKpiDTO, VistaCalendario, TextosUI, TopEgresoKpiDTO } from "@/types";
 
 interface KpiResumenProps {
@@ -99,9 +103,10 @@ export default function KpiResumen({
         </div>
         <strong
           className={`kpi-value income ${modoPrivacidad ? "privacy-dots" : ""}`}
+          title={!modoPrivacidad ? formatoMoneda(totalIngresos, moneda) : undefined}
         >
           {mostrarMontoMoneda(
-            formatoMoneda(totalIngresos, moneda),
+            formatoMonedaCompacto(totalIngresos, moneda, Infinity, 100000000),
             modoPrivacidad,
             moneda
           )}
@@ -147,9 +152,10 @@ export default function KpiResumen({
         </div>
         <strong
           className={`kpi-value expense ${modoPrivacidad ? "privacy-dots" : ""}`}
+          title={!modoPrivacidad ? formatoMoneda(totalEgresos, moneda) : undefined}
         >
           {mostrarMontoMoneda(
-            formatoMoneda(totalEgresos, moneda),
+            formatoMonedaCompacto(totalEgresos, moneda, Infinity, 100000000),
             modoPrivacidad,
             moneda
           )}
@@ -203,9 +209,10 @@ export default function KpiResumen({
           className={`kpi-value ${
             balanceNeto >= 0 ? "balance-pos" : "balance-neg"
           } ${modoPrivacidad ? "privacy-dots" : ""}`}
+          title={!modoPrivacidad ? formatoMoneda(balanceNeto, moneda) : undefined}
         >
           {mostrarMontoMoneda(
-            formatoMoneda(balanceNeto, moneda),
+            formatoMonedaCompacto(balanceNeto, moneda, Infinity, 100000000),
             modoPrivacidad,
             moneda
           )}
@@ -277,9 +284,14 @@ export default function KpiResumen({
             className={`tabular-nums kpi-top-amount ${
               modoPrivacidad ? "privacy-dots" : ""
             }`}
+            title={!modoPrivacidad ? topEgresoKpi.monto_fmt : undefined}
           >
-            {mostrarMontoMoneda(topEgresoKpi.monto_fmt, modoPrivacidad, moneda)} (
-            {topEgresoKpi.porcentaje}%)
+            {mostrarMontoMoneda(
+              formatoMonedaCompacto(topEgresoKpi.monto, moneda, Infinity, 100000000),
+              modoPrivacidad,
+              moneda
+            )}{" "}
+            ({topEgresoKpi.porcentaje}%)
           </div>
           <span className="kpi-meta">
             {topEgresoKpi.cantidad} movimiento(s) en el periodo

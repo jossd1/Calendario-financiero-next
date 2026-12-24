@@ -2,7 +2,7 @@
 
 import { DIAS_SEMANA_ES } from "@/lib/format";
 import {
-  formatoMoneda,
+  formatoMonedaCompacto,
   mostrarMontoMoneda,
   obtenerMonedaInfo,
 } from "@/lib/monedas";
@@ -126,7 +126,7 @@ export default function VistaMensual({
                 {celda.ingresos > 0 && (
                   <span className="amt-in">
                     {mostrarMontoMoneda(
-                      formatoMoneda(celda.ingresos, moneda),
+                      formatoMonedaCompacto(celda.ingresos, moneda, 10000, 100000000),
                       modoPrivacidad,
                       moneda,
                       "+"
@@ -136,7 +136,7 @@ export default function VistaMensual({
                 {celda.egresos > 0 && (
                   <span className="amt-out">
                     {mostrarMontoMoneda(
-                      formatoMoneda(celda.egresos, moneda),
+                      formatoMonedaCompacto(celda.egresos, moneda, 10000, 100000000),
                       modoPrivacidad,
                       moneda,
                       "-"
@@ -144,21 +144,21 @@ export default function VistaMensual({
                   </span>
                 )}
                 {(celda.ingresos > 0 || celda.egresos > 0) && (
-                    <span
-                      style={{
-                        color:
-                          celda.neto >= 0
-                            ? "var(--neutral-color)"
-                            : "var(--range-end-color)",
-                      }}
-                    >
-                      {mostrarMontoMoneda(
-                        formatoMoneda(celda.neto, moneda),
-                        modoPrivacidad,
-                        moneda
-                      )}
-                    </span>
-                  )}
+                  <span
+                    style={{
+                      color:
+                        celda.neto >= 0
+                          ? "var(--neutral-color)"
+                          : "var(--range-end-color)",
+                    }}
+                  >
+                    {mostrarMontoMoneda(
+                      formatoMonedaCompacto(celda.neto, moneda, 10000, 100000000),
+                      modoPrivacidad,
+                      moneda
+                    )}
+                  </span>
+                )}
               </div>
 
               {celda.cantidad > 0 && (              

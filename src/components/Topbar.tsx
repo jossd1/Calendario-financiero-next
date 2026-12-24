@@ -54,20 +54,15 @@ export default function Topbar({
   cantidadPendientes,
   programadosActivos,
   modoPrivacidad,
-  paletaSobria,
   modoEnfoque,
   vistaActual,
   vistaSemanalActiva,
   onCambiarVista,
   zenBtnRef,
-  mostrarBotonPaletaTopbar,
   authPinActivo,
   textos,
-  editModeTextos,
   onToggleModoEnfoque,
-  onGuardarTexto,
   onTogglePrivacidad,
-  onTogglePaletaSobria,
   onBloquearPin,
   onCambiarPerfil,
   onCambiarBilletera,
@@ -94,12 +89,12 @@ export default function Topbar({
     })),
     {
       value: "__TODOS__",
-      label: "🌐 Todos",
+      label: `🌐 ${perfilActual.nombre}`,
       grupo: "Vista consolidada",
-      hint: "Solo análisis",
       variant: "special",
     },
   ];
+
   return (
     <header className="topbar">
       <div className="topbar-inner">
@@ -116,12 +111,19 @@ export default function Topbar({
           )}
           <button
             type="button"
-            onClick={() => { if (!editModeTextos) onResetInicio(); }}
-            className="brand-title"
+            onClick={onResetInicio}
+            className="brand-title brand-title-wrap"
             style={{ background: "transparent", border: "none", cursor: "pointer" }}
           >
-            <EditableText clave="brandTitle" textos={textos} editMode={editModeTextos} onGuardarTexto={onGuardarTexto} />{" "}
-            <span className="tabular-nums" style={{ color: "var(--text-secondary)", fontWeight: 600 }}>
+            <img
+              src="/img/LOGO.svg"
+              alt="Logo Calendario Financiero"
+              width={24}
+              height={24}
+              className="brand-logo-outside"
+            />
+            <EditableText clave="brandTitle" textos={textos} />{" "}
+            <span className="tabular-nums" style={{ color: "var(--neutral-color)", fontWeight: 700 }}>
               ({monedaInfo.simbolo})
             </span>
           </button>
@@ -156,7 +158,7 @@ export default function Topbar({
                   : onCambiarPerfil(Number(val))
               }
             />
-          </div>          
+          </div>
 
           <button
             ref={zenBtnRef}

@@ -12,6 +12,7 @@ interface FormularioRegistroProps {
   moneda: string;
   billeteras: BilleteraDTO[];
   billeteraId: number | null;
+  enVistaTodos?: boolean;
   categoriasEgreso: CategoriaDTO[];
   categoriasIngreso: CategoriaDTO[];
   categoriaPredeterminada: string;
@@ -30,18 +31,22 @@ interface FormularioRegistroProps {
   onMoverDiaFlecha: (deltaDias: number) => void;
   onModoSimpleChange: (activo: boolean) => void;
   onRotarBilletera: (delta: number) => void;
+  onEstablecerBilleteraDefecto?: (bil: BilleteraDTO) => void;
+  onEstablecerCategoriaDefecto?: (cat: CategoriaDTO) => Promise<void>;
   onRegistrarExito: (fechaTx: string, creadoId?: number) => Promise<void>;
   onNotificar: (tipo: "success" | "error", texto: string) => void;
   onToastSutil: (texto: string) => void;
 }
 
 export default function FormularioRegistro({
-  moneda, billeteras, billeteraId, categoriasEgreso, categoriasIngreso,
-  categoriaPredeterminada, barraPreviewRegistro, limitarAnios, fechaSeleccionada,
-  animacionDescripcion = true,
-  hoyIso, focusPing, teclaPendiente, textos, editModeTextos, onConsumirTeclaPendiente,
-  onGuardarTexto, onModoSimpleChange, onCambiarFechaSeleccionada, onMoverDiaFlecha,
-  onRotarBilletera, onRegistrarExito, onNotificar, onToastSutil,
+  moneda, billeteras, billeteraId, enVistaTodos = false,
+  categoriasEgreso, categoriasIngreso, categoriaPredeterminada,
+  barraPreviewRegistro, limitarAnios, fechaSeleccionada,
+  animacionDescripcion = true, hoyIso, focusPing, teclaPendiente,
+  textos, onConsumirTeclaPendiente, onModoSimpleChange,
+  onCambiarFechaSeleccionada, onMoverDiaFlecha,
+  onEstablecerBilleteraDefecto, onEstablecerCategoriaDefecto,
+  onRegistrarExito, onNotificar, onToastSutil,
 }: FormularioRegistroProps) {
   const todasCategorias = useMemo(
     () => [...categoriasEgreso, ...categoriasIngreso],
@@ -127,24 +132,43 @@ export default function FormularioRegistro({
 
   const handleMontoKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+
     if (montoTexto.trim() === "") {
       if (e.key === "ArrowLeft") { e.preventDefault(); onMoverDiaFlecha(-1); }
       else if (e.key === "ArrowRight") { e.preventDefault(); onMoverDiaFlecha(1); }
       else if (e.key === "ArrowUp") { e.preventDefault(); onMoverDiaFlecha(-7); }
       else if (e.key === "ArrowDown") { e.preventDefault(); onMoverDiaFlecha(7); }
-      return;
     }
-    if (e.key === "ArrowUp") { e.preventDefault(); onRotarBilletera(-1); }
-    else if (e.key === "ArrowDown") { e.preventDefault(); onRotarBilletera(1); }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!montoTexto.trim()) return onToastSutil("Ingresa un monto válido para registrar.");
 
+    if (analisisEntrada && !analisisEntrada.monto && analisisEntrada.billetera) {
+      onEstablecerBilleteraDefecto?.(analisisEntrada.billetera);
+      setMontoTexto("");
+      inputMontoRef.current?.focus();
+      return;
+    }
+
+    if (analisisEntrada && !analisisEntrada.monto && analisisEntrada.cat) {
+      setTipo(analisisEntrada.cat.tipo);
+      setCategoria(analisisEntrada.cat.nombre);
+      await onEstablecerCategoriaDefecto?.(analisisEntrada.cat);
+      setMontoTexto("");
+      inputMontoRef.current?.focus();
+      return;
+    }
+
     if (!analisisEntrada || !analisisEntrada.monto || Number(analisisEntrada.monto) <= 0) {
       setMontoTexto("");
       onToastSutil("Entrada inválida. Se limpió el campo.");
+      inputMontoRef.current?.focus();
+      return;
+    }
+    if (Number(analisisEntrada.monto) > 999999.99) {
+      onToastSutil("El monto máximo permitido por registro es 999,999.99.");
       inputMontoRef.current?.focus();
       return;
     }
@@ -197,12 +221,17 @@ export default function FormularioRegistro({
 
   const usaBarraPreview = !modoSimple && barraPreviewRegistro;
   const bilActivo = analisisEntrada?.billetera ?? billeteras.find((b) => b.id === billeteraId) ?? billeteras[0] ?? null;
+  const mostrarIconoEnInput = !enVistaTodos && Boolean(bilActivo);
+  const categoriaDefectoObj =
+    todasCategorias.find((c) => c.nombre === (categoriaPredeterminada || categoria)) ??
+    catInicial ??
+    null;
 
   return (
     <aside className="panel">
       <div className="panel-header" style={{ flexWrap: "nowrap", gap: "8px" }}>
         <h3 className="panel-title" style={{ whiteSpace: "nowrap" }}>
-          <EditableText clave="tituloRegistroRapido" textos={textos} editMode={editModeTextos} onGuardarTexto={onGuardarTexto} />
+          <EditableText clave="tituloRegistroRapido" textos={textos} />
         </h3>
         <button type="button" onClick={toggleModoSimple} className={`btn-simple-toggle ${modoSimple ? "active" : ""}`}>
           {modoSimple ? "Simple" : "Completo"}
@@ -216,6 +245,7 @@ export default function FormularioRegistro({
             modoSimple={modoSimple}
             analisisEntrada={analisisEntrada}
             bilActivo={bilActivo}
+            categoriaDefecto={categoriaDefectoObj ? { nombre: categoriaDefectoObj.nombre, color: categoriaDefectoObj.color } : null}
             animacionDescripcion={animacionDescripcion}
             fechaSeleccionada={fechaSeleccionada}
           />
@@ -225,47 +255,44 @@ export default function FormularioRegistro({
           <div className="form-field">
             {!modoSimple && (
               <label htmlFor="monto">
-                <EditableText
-                  clave="labelMontoAtajo"
-                  textos={textos}
-                  editMode={editModeTextos}
-                  onGuardarTexto={onGuardarTexto}
-                />{" "}
+                <EditableText clave="labelMontoAtajo" textos={textos} />{" "}
                 <span style={{ color: "var(--text-muted)", fontWeight: 500 }}>
                   ({monedaInfo.simbolo})
                 </span>
               </label>
             )}
-            <input
-              ref={inputMontoRef}
-              id="monto"
-              name="monto"
-              type="text"
-              autoComplete="off"
-              spellCheck={false}
-              autoCorrect="off"
-              autoCapitalize="off"
-              placeholder={modoSimple ? `0.00 (${monedaInfo.simbolo})` : "0.00"}
-              value={montoTexto}
-              onFocus={() => {
-                ultimoCampoActivoRef.current = "monto";
-              }}
-              onKeyDown={handleMontoKeyDown}
-              onChange={(e) => setMontoTexto(e.target.value)}
-              className="input-control tabular-nums"
-              required
-            />
+            <div className="reg-input-wrap">
+              {mostrarIconoEnInput && bilActivo && (
+                <span className="reg-wallet-prefix" title={`Billetera: ${bilActivo.nombre}`}>
+                  {bilActivo.icono}
+                </span>
+              )}
+              <input
+                ref={inputMontoRef}
+                id="monto"
+                name="monto"
+                type="text"
+                autoComplete="off"
+                spellCheck={false}
+                autoCorrect="off"
+                autoCapitalize="off"
+                placeholder={modoSimple ? `0.00 (${monedaInfo.simbolo})` : "0.00"}
+                value={montoTexto}
+                onFocus={() => {
+                  ultimoCampoActivoRef.current = "monto";
+                }}
+                onKeyDown={handleMontoKeyDown}
+                onChange={(e) => setMontoTexto(e.target.value)}
+                className="input-control tabular-nums"
+                required
+              />
+            </div>
           </div>
 
           {!modoSimple && (
             <div className="form-field">
               <label htmlFor="fecha_tx">
-                <EditableText
-                  clave="labelFechaTx"
-                  textos={textos}
-                  editMode={editModeTextos}
-                  onGuardarTexto={onGuardarTexto}
-                />
+                <EditableText clave="labelFechaTx" textos={textos} />
               </label>
               <div className="date-hoy-combo">
                 <input
@@ -301,6 +328,7 @@ export default function FormularioRegistro({
             modoSimple={modoSimple}
             analisisEntrada={analisisEntrada}
             bilActivo={bilActivo}
+            categoriaDefecto={categoriaDefectoObj ? { nombre: categoriaDefectoObj.nombre, color: categoriaDefectoObj.color } : null}
             animacionDescripcion={animacionDescripcion}
             fechaSeleccionada={fechaSeleccionada}
           />
@@ -314,8 +342,8 @@ export default function FormularioRegistro({
             descripcion={descripcion}
             inputDescRef={inputDescRef}
             textos={textos}
-            editModeTextos={editModeTextos}
-            onGuardarTexto={onGuardarTexto}
+            editModeTextos={false}
+            onGuardarTexto={() => {}}
             onCambiarCategoria={(nombre) => {
               setCategoria(nombre);
               const encontrada = todasCategorias.find((c) => c.nombre === nombre);
@@ -327,7 +355,7 @@ export default function FormularioRegistro({
         )}
 
         <button type="submit" disabled={enviando} className="btn btn-primary" style={{ width: "100%" }}>
-          {enviando ? "Guardando..." : <EditableText clave="btnGuardarMovimiento" textos={textos} editMode={editModeTextos} onGuardarTexto={onGuardarTexto} />}
+          {enviando ? "Guardando..." : <EditableText clave="btnGuardarMovimiento" textos={textos} />}
         </button>
       </form>
     </aside>

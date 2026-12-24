@@ -1,5 +1,5 @@
 # 📅 Calendario Financiero $    
-Aplicación web para gestionar finanzas personales en varias monedas, con interfaz oscura, múltiples vistas temporales y registro rápido mediante atajos de teclado.
+App web para gestionar finanzas personales en varias monedas, con interfaz oscura y centrado en el registro rápido mediante atajos de teclado.
 
 ![Vista Principal del Calendario Financiero](./docs/preview-calendario.png)
 
@@ -70,7 +70,7 @@ Guarda los cambios.
 <br>
 
 ### 6. Crear la base de datos
-En la ejecucion pedira la contraseña postgres dos veces:  
+Durante la ejecución pedira la contraseña postgres dos veces:  
 
 En Windows:
 ```bash

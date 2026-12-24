@@ -36,16 +36,20 @@
   .kpi-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .kpi-icon-badge { width: 30px; height: 30px; border-radius: 8px; border: 1px solid transparent; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .kpi-title { font-size: 0.83rem; font-weight: 500; color: var(--text-secondary); }
-  .kpi-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; }
+  
+  .kpi-value {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(1.25rem, 1.8vw, 1.75rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
   .kpi-value.income { color: var(--income-color); }
   .kpi-value.expense { color: var(--expense-color); }
   .kpi-value.balance-pos { color: var(--neutral-color); }
   .kpi-value.balance-neg { color: var(--expense-color); }
-  .kpi-meta {
-    font-size: 0.78rem;
-    color: var(--text-muted);
-    margin-top: auto; /* Ancla el texto inferior exactamente a la misma línea en todas las tarjetas */
-  }
+  .kpi-meta { font-size: 0.78rem; color: var(--text-muted); }
   .kpi-delta { display: inline-flex; align-items: center; gap: 4px; font-size: 0.75rem; font-weight: 600; padding: 2px 7px; border-radius: 5px; background-color: rgba(255, 255, 255, 0.04); width: fit-content; }
 
   .kpi-top-badge {

@@ -11,8 +11,8 @@ export async function PUT(
 ) {
   try {
     const { id } = await context.params;
-    const subId = Number(id);
-    if (!Number.isInteger(subId) || subId <= 0) {
+    const bilId = Number(id);
+    if (!Number.isInteger(bilId) || bilId <= 0) {
       return NextResponse.json({ ok: false, error: "ID inválido." }, { status: 400 });
     }
 
@@ -29,14 +29,18 @@ export async function PUT(
     }
 
     const { perfilActual } = await obtenerPerfilActivo();
+    const rawTarget = Number(body.perfil_id ?? 0);
+    const targetPerfilId =
+      Number.isInteger(rawTarget) && rawTarget > 0 ? rawTarget : perfilActual.id;
+
     await db
       .update(billeteras)
       .set({ nombre, atajo, icono })
       .where(
-        and(eq(billeteras.id, subId), eq(billeteras.perfil_id, perfilActual.id))
+        and(eq(billeteras.id, bilId), eq(billeteras.perfil_id, targetPerfilId))
       );
 
-    return NextResponse.json({ ok: true, mensaje: "Subperfil actualizado." });
+    return NextResponse.json({ ok: true, mensaje: "Billetera actualizada." });
   } catch (error) {
     console.error("Error en PUT /api/billeteras/[id]:", error);
     return NextResponse.json(
@@ -52,23 +56,27 @@ export async function DELETE(
 ) {
   try {
     const { id } = await context.params;
-    const subId = Number(id);
-    if (!Number.isInteger(subId) || subId <= 0) {
+    const bilId = Number(id);
+    if (!Number.isInteger(bilId) || bilId <= 0) {
       return NextResponse.json({ ok: false, error: "ID inválido." }, { status: 400 });
     }
 
     const { perfilActual } = await obtenerPerfilActivo();
+    const rawTarget = Number(request.nextUrl.searchParams.get("perfil_id") ?? "0");
+    const targetPerfilId =
+      Number.isInteger(rawTarget) && rawTarget > 0 ? rawTarget : perfilActual.id;
+
     await db
       .delete(billeteras)
       .where(
-        and(eq(billeteras.id, subId), eq(billeteras.perfil_id, perfilActual.id))
+        and(eq(billeteras.id, bilId), eq(billeteras.perfil_id, targetPerfilId))
       );
 
     const response = NextResponse.json({
       ok: true,
       mensaje: "Billetera eliminada.",
     });
-    if (Number(request.cookies.get(BILLETERA_COOKIE_NAME)?.value) === subId) {
+    if (Number(request.cookies.get(BILLETERA_COOKIE_NAME)?.value) === bilId) {
       response.cookies.delete(BILLETERA_COOKIE_NAME);
     }
     return response;

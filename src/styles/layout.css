@@ -263,4 +263,37 @@
       box-shadow: none;
     }
   }
+
+  .is-pending-row {
+    border-color: rgba(245, 158, 11, 0.24) !important;
+    background-color: rgba(245, 158, 11, 0.05) !important;
+  }
+
+  .pending-hourglass {
+    margin-right: 5px;
+    font-size: 0.82rem;
+  }
+
+  .btn-quick-paid {
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    background-color: rgba(16, 185, 129, 0.14);
+    color: #34d399;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .btn-quick-paid:hover:not(:disabled) {
+    background-color: rgba(16, 185, 129, 0.28);
+    color: #ffffff;
+  }
+
+  .btn-quick-paid:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
 }

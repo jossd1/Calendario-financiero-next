@@ -18,6 +18,16 @@ export default function FlashFloatingStack({
       {flashes.map((f, idx) => (
         <div
           key={f.id}
+          role="button"
+          tabIndex={0}
+          onClick={() => onCerrar(f.id)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onCerrar(f.id);
+            }
+          }}
+          style={{ cursor: "pointer" }}
           className={`flash-item flash-${f.tipo} ${
             idx === 0 ? "is-latest" : "is-previous"
           }`}
@@ -30,7 +40,10 @@ export default function FlashFloatingStack({
           </div>
           <button
             type="button"
-            onClick={() => onCerrar(f.id)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onCerrar(f.id);
+            }}
             style={{
               background: "transparent",
               border: "none",

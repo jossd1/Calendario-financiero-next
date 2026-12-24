@@ -114,10 +114,14 @@ export async function POST(request: NextRequest) {
       !categoria ||
       !esFechaISOValida(fechaStr) ||
       !Number.isFinite(montoNum) ||
-      montoNum <= 0
+      montoNum <= 0 ||
+      montoNum > 999999.99
     ) {
       return NextResponse.json(
-        { ok: false, error: "Datos inválidos. Verifica monto, categoría y fecha." },
+        {
+          ok: false,
+          error: "Datos inválidos. Verifica categoría, fecha y monto (máx. 999,999.99).",
+        },
         { status: 400 }
       );
     }

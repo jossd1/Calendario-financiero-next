@@ -111,7 +111,9 @@
     gap: 2px;
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    font-size: 0.8rem;
+    font-size: 0.72rem;
+    line-height: 1.28;
+    white-space: nowrap;
   }
 
   .amt-in { color: var(--income-color); }

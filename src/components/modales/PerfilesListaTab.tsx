@@ -16,7 +16,7 @@ interface PerfilesListaTabProps {
   onArmar: (key: string) => void;
   onProcesando: (v: boolean) => void;
   onReordenar: (ids: number[]) => Promise<void>;
-  onIrBilleteras: () => void;
+  onIrBilleteras: (perfil: PerfilDTO) => void;
   onActualizado: () => Promise<void>;
   onNotificar: (tipo: "success" | "error", texto: string) => void;
 }
@@ -119,7 +119,7 @@ export default function PerfilesListaTab({
                 {p.descripcion && <div className="modal-row-sub">{p.descripcion}</div>}
               </div>
               <div className="modal-row-actions">
-                <button type="button" className="btn btn-secondary btn-sm" onClick={onIrBilleteras} title={`Gestionar billeteras de ${p.nombre}`}><AppIcon name="billetera" size={13} /></button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => onIrBilleteras(p)} title={`Gestionar billeteras de ${p.nombre}`}><AppIcon name="billetera" size={13} /></button>
                 <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setEditPerfil(p); setEditNombre(p.nombre); setEditDesc(p.descripcion); setEditMoneda(mInfo.codigo); }} title="Editar perfil">✏️</button>
                 <button type="button" className={`btn btn-danger btn-sm ${armadoKey === `p-${p.id}` ? "btn-danger-armed" : ""}`} onClick={() => void eliminar(p.id)} title="Eliminar perfil">
                   {armadoKey === `p-${p.id}` ? "⚠️" : <AppIcon name="papelera" size={13} />}

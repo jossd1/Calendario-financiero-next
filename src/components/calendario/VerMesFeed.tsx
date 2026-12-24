@@ -18,6 +18,7 @@ interface VerMesFeedProps {
   modoPrivacidad: boolean;
   armadoTxId: number | null;
   onEditarTx: (tx: TransaccionDTO) => void;
+  onMarcarPagado?: (tx: TransaccionDTO) => Promise<void>;
   onEliminarTx: (txId: number) => void;
 }
 
@@ -25,7 +26,8 @@ const TAMANO_BLOQUE_DIAS = 6;
 
 export default function VerMesFeed({
   items, mesNum, anioNum, nombreMes, moneda, colorPorCategoria,
-  billeteraMap, tieneBilleteras, modoPrivacidad, armadoTxId, onEditarTx, onEliminarTx,
+  billeteraMap, tieneBilleteras, modoPrivacidad, armadoTxId,
+  onEditarTx, onEliminarTx, onMarcarPagado,
 }: VerMesFeedProps) {
   const [soloConActividad, setSoloConActividad] = useState(false);
   const [diasVisiblesCount, setDiasVisiblesCount] = useState(TAMANO_BLOQUE_DIAS);
@@ -202,14 +204,16 @@ export default function VerMesFeed({
 
                 {itemsDelDia.map((tx, idx) => {
                   const bil = tx.billetera_id ? billeteraMap.get(tx.billetera_id) : undefined;
+                  const esPendiente = tx.estado !== "pagado";
                   return (
-                    <div key={tx.id} className={`vm-tx-clean-row ${tieneBilleteras ? "has-wallet" : ""}`}>
+                    <div key={tx.id} className={`vm-tx-clean-row ${tieneBilleteras ? "has-wallet" : ""} ${esPendiente ? "is-pending-row" : ""}`.trim()}>
                       <span className="vm-tx-hora tabular-nums">{tx.hora_fmt || "—"}</span>
                       <span className={`tabular-nums ${tx.tipo === "ingreso" ? "amt-in" : "amt-out"} ${modoPrivacidad ? "privacy-dots" : ""}`} style={{ fontWeight: 600 }}>
                         {mostrarMontoMoneda(tx.monto_fmt, modoPrivacidad, moneda, tx.tipo === "ingreso" ? "+" : "-")}
                       </span>
                       <span className="vm-tx-cat">
                         <span className="cat-color-dot" style={{ backgroundColor: colorPorCategoria.get(tx.categoria) ?? "#3b82f6" }} />
+                        {esPendiente && <span className="pending-hourglass" title={`Estado: ${tx.estado}`}>⏳</span>}
                         <span>{tx.categoria}</span>
                       </span>
                       {tieneBilleteras && (
@@ -220,6 +224,9 @@ export default function VerMesFeed({
                       <span className="vm-tx-note">{tx.descripcion || "—"}</span>
                       <span className="vm-tx-num tabular-nums">{idx + 1}</span>
                       <div className="row-actions">
+                        {esPendiente && onMarcarPagado && (
+                          <button type="button" onClick={() => void onMarcarPagado(tx)} className="btn-quick-paid" title="Marcar como pagado">✓ Pagado</button>
+                        )}
                         <button type="button" onClick={() => onEditarTx(tx)} className="btn btn-secondary btn-sm" style={{ padding: "2px 6px", fontSize: "0.75rem" }} title="Editar">✏️</button>
                         <button type="button" onClick={() => onEliminarTx(tx.id)} className={`btn btn-danger btn-sm ${armadoTxId === tx.id ? "btn-danger-armed" : ""}`} style={{ padding: "2px 6px", fontSize: "0.75rem" }} title="Eliminar">
                           {armadoTxId === tx.id ? "⚠️" : <AppIcon name="papelera" size={14} />}

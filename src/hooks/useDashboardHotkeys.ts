@@ -7,7 +7,9 @@ interface UseDashboardHotkeysParams {
   algunModalAbierto: boolean;
   vista: VistaCalendario;
   enVistaTodos: boolean;
+  onRotarBilletera?: (delta: number) => void;
   onToggleBuscador: () => void;
+  onToggleTodosBilleteras?: () => void;
   onMoverDiaFlecha: (deltaDias: number) => void;
   onSaltoPeriodo: (direccion: -1 | 1) => void;
   onIrHoy: () => void;
@@ -18,7 +20,9 @@ export function useDashboardHotkeys({
   algunModalAbierto,
   vista,
   enVistaTodos,
+  onRotarBilletera,
   onToggleBuscador,
+  onToggleTodosBilleteras,
   onMoverDiaFlecha,
   onSaltoPeriodo,
   onIrHoy,
@@ -43,6 +47,18 @@ export function useDashboardHotkeys({
       if (conCtrl && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
         e.preventDefault();
         onSaltoPeriodo(e.key === "ArrowLeft" ? -1 : 1);
+        return;
+      }
+
+      if (conCtrl && e.shiftKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+        e.preventDefault();
+        onToggleTodosBilleteras?.();
+        return;
+      }
+
+      if (conCtrl && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+        e.preventDefault();
+        onRotarBilletera?.(e.key === "ArrowUp" ? -1 : 1);
         return;
       }
 

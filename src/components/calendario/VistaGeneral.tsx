@@ -74,6 +74,18 @@ export default function VistaGeneral({
         />
       ) : (
         <>
+          {ajustes.generalMostrarEvolucion && (
+            <div className="analysis-subcard" style={{ marginBottom: "20px" }}>
+              <GeneralGraficoEvolucion
+                evolucion={datos.evolucion_mensual}
+                evolucionDiaria={datos.evolucion_diaria}
+                moneda={moneda}
+                modoPrivacidad={ajustes.modoPrivacidad}
+                paletaSobria={ajustes.paletaSobria}
+              />
+            </div>
+          )}
+
           {ajustes.generalMostrarAhorro && (
             <div className="general-stats-grid" style={{ marginBottom: "20px" }}>
               <div className="general-mini-card">
@@ -130,18 +142,6 @@ export default function VistaGeneral({
                   {datos.tasa_ahorro_pct}%
                 </strong>
               </div>
-            </div>
-          )}
-
-          {ajustes.generalMostrarEvolucion && (
-            <div className="analysis-subcard" style={{ marginBottom: "20px" }}>
-              <GeneralGraficoEvolucion
-                evolucion={datos.evolucion_mensual}
-                evolucionDiaria={datos.evolucion_diaria}
-                moneda={moneda}
-                modoPrivacidad={ajustes.modoPrivacidad}
-                paletaSobria={ajustes.paletaSobria}
-              />
             </div>
           )}
 

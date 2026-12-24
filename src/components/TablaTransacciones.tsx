@@ -24,6 +24,7 @@ interface TablaTransaccionesProps {
   modoPrivacidad: boolean;
   textos: TextosUI;
   editModeTextos: boolean;
+  onMarcarPagado?: (tx: TransaccionDTO) => Promise<void>;
   onGuardarTexto: (clave: string, valor: string) => void;
   onCambiarFiltros: (filtros: { mes: string; anio: string }) => Promise<void>;
   onEditarTx: (tx: TransaccionDTO) => void;
@@ -45,6 +46,7 @@ export default function TablaTransacciones({
   modoPrivacidad,
   textos,
   editModeTextos,
+  onMarcarPagado,
   onGuardarTexto,
   onCambiarFiltros,
   onEditarTx,
@@ -188,6 +190,7 @@ export default function TablaTransacciones({
           anioNum={Number(filtroAnio) || baseAnio}
           nombreMes={nombreMesActivo}
           moneda={moneda}
+          onMarcarPagado={onMarcarPagado}
           colorPorCategoria={colorPorCategoria}
           billeteraMap={billeteraMap}
           tieneBilleteras={tieneBilleteras}
@@ -216,9 +219,10 @@ export default function TablaTransacciones({
             <tbody>
               {initialItems.length > 0 ? (
                 initialItems.map((tx) => {
+                  const esPendiente = tx.estado !== "pagado";
                   const sub = tx.billetera_id ? billeteraMap.get(tx.billetera_id) : undefined;
                   return (
-                    <tr key={tx.id}>
+                    <tr key={tx.id} className={esPendiente ? "is-pending-row" : undefined}>
                       <td className="tabular-nums" style={{ fontSize: "0.82rem" }}>
                         <span>{tx.fecha_fmt}</span>
                         <span style={{ color: "var(--text-muted)", marginLeft: "6px" }}>
@@ -236,6 +240,11 @@ export default function TablaTransacciones({
                             className="cat-color-dot"
                             style={{ backgroundColor: colorPorCategoria.get(tx.categoria) ?? "#3b82f6" }}
                           />
+                          {esPendiente && (
+                            <span className="pending-hourglass" title={`Estado: ${tx.estado}`}>
+                              ⏳
+                            </span>
+                          )}
                           <span style={{ fontWeight: 500 }}>{tx.categoria}</span>
                         </span>
                       </td>
@@ -266,6 +275,16 @@ export default function TablaTransacciones({
                       </td>
                       <td className="num">
                         <div className="row-actions">
+                          {esPendiente && onMarcarPagado && (
+                            <button
+                              type="button"
+                              onClick={() => void onMarcarPagado(tx)}
+                              className="btn-quick-paid"
+                              title="Marcar como pagado"
+                            >
+                              ✓ Pagado
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => onEditarTx(tx)}

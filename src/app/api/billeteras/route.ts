@@ -1,9 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, count, eq, isNull } from "drizzle-orm";
+import { and, asc, count, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { billeteras, transacciones } from "@/db/schema";
 import { obtenerPerfilActivo } from "@/lib/perfil";
 import { BILLETERA_COOKIE_NAME } from "@/lib/billeteras";
+
+export async function GET(request: NextRequest) {
+  try {
+    const rawId = Number(request.nextUrl.searchParams.get("perfil_id") ?? "0");
+    const { perfilActual } = await obtenerPerfilActivo();
+    const targetPerfilId =
+      Number.isInteger(rawId) && rawId > 0 ? rawId : perfilActual.id;
+
+    const lista = await db
+      .select()
+      .from(billeteras)
+      .where(eq(billeteras.perfil_id, targetPerfilId))
+      .orderBy(asc(billeteras.orden), asc(billeteras.id));
+
+    return NextResponse.json({ ok: true, billeteras: lista });
+  } catch (error) {
+    console.error("Error en GET /api/billeteras:", error);
+    return NextResponse.json(
+      { ok: false, error: "Error al obtener billeteras." },
+      { status: 500 }
+    );
+  }
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -40,10 +63,14 @@ export async function POST(request: NextRequest) {
 
     const atajo = atajoRaw || nombre.slice(0, 1).toLowerCase();
     const { perfilActual } = await obtenerPerfilActivo();
+    const rawTarget = Number(body.perfil_id ?? 0);
+    const targetPerfilId =
+      Number.isInteger(rawTarget) && rawTarget > 0 ? rawTarget : perfilActual.id;
+
     const [{ total }] = await db
       .select({ total: count() })
       .from(billeteras)
-      .where(eq(billeteras.perfil_id, perfilActual.id));
+      .where(eq(billeteras.perfil_id, targetPerfilId));
 
     if (Number(total) === 0) {
       const esNombrePrincipal = nombre.toLowerCase() === "principal";
@@ -53,7 +80,7 @@ export async function POST(request: NextRequest) {
         const [principal] = await tx
           .insert(billeteras)
           .values({
-            perfil_id: perfilActual.id,
+            perfil_id: targetPerfilId,
             nombre: esNombrePrincipal ? nombre : "Principal",
             atajo: esNombrePrincipal ? atajo : atajoPrincipal,
             icono: esNombrePrincipal ? icono : "🏦",
@@ -66,7 +93,7 @@ export async function POST(request: NextRequest) {
           .set({ billetera_id: principal.id })
           .where(
             and(
-              eq(transacciones.perfil_id, perfilActual.id),
+              eq(transacciones.perfil_id, targetPerfilId),
               isNull(transacciones.billetera_id)
             )
           );
@@ -78,7 +105,7 @@ export async function POST(request: NextRequest) {
         const [nuevaBil] = await tx
           .insert(billeteras)
           .values({
-            perfil_id: perfilActual.id,
+            perfil_id: targetPerfilId,
             nombre,
             atajo,
             icono,
@@ -93,19 +120,21 @@ export async function POST(request: NextRequest) {
         ok: true,
         mensaje: `Billetera '${creado.nombre}' [${creado.atajo}] creada junto a 'Principal'.`,
       });
-      response.cookies.set(BILLETERA_COOKIE_NAME, String(creado.id), {
-        httpOnly: true,
-        sameSite: "lax",
-        path: "/",
-        maxAge: 60 * 60 * 24 * 365,
-      });
+      if (targetPerfilId === perfilActual.id) {
+        response.cookies.set(BILLETERA_COOKIE_NAME, String(creado.id), {
+          httpOnly: true,
+          sameSite: "lax",
+          path: "/",
+          maxAge: 60 * 60 * 24 * 365,
+        });
+      }
       return response;
     }
 
     await db
       .insert(billeteras)
       .values({
-        perfil_id: perfilActual.id,
+        perfil_id: targetPerfilId,
         nombre,
         atajo,
         icono,
@@ -137,6 +166,9 @@ export async function PATCH(request: NextRequest) {
       : [];
 
     const { perfilActual } = await obtenerPerfilActivo();
+    const rawTarget = Number(body.perfil_id ?? 0);
+    const targetPerfilId =
+      Number.isInteger(rawTarget) && rawTarget > 0 ? rawTarget : perfilActual.id;
 
     await db.transaction(async (tx) => {
       for (let idx = 0; idx < ordenIds.length; idx++) {
@@ -146,7 +178,7 @@ export async function PATCH(request: NextRequest) {
           .where(
             and(
               eq(billeteras.id, ordenIds[idx]),
-              eq(billeteras.perfil_id, perfilActual.id)
+              eq(billeteras.perfil_id, targetPerfilId)
             )
           );
       }
