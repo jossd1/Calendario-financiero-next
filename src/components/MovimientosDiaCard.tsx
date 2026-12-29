@@ -147,28 +147,34 @@ export default function MovimientosDiaCard({
                     flexShrink: 0,
                   }}
                 >
-                  <span
-                    className={`tabular-nums ${
-                      tx.tipo === "ingreso" ? "amt-in" : "amt-out"
-                    } ${modoPrivacidad ? "privacy-dots" : ""}`}
-                    style={{ fontSize: "0.8rem", fontWeight: 600 }}
-                  >
-                    {mostrarMontoMoneda(
-                      tx.monto_fmt,
-                      modoPrivacidad,
-                      moneda,
-                      tx.tipo === "ingreso" ? "+" : "-"
-                    )}
-                  </span>
+                  {tx.monto > 0 ? (
+                    <span
+                      className={`tabular-nums ${
+                        tx.tipo === "ingreso" ? "amt-in" : "amt-out"
+                      } ${modoPrivacidad ? "privacy-dots" : ""}`}
+                      style={{ fontSize: "0.8rem", fontWeight: 600 }}
+                    >
+                      {mostrarMontoMoneda(
+                        tx.monto_fmt,
+                        modoPrivacidad,
+                        moneda,
+                        tx.tipo === "ingreso" ? "+" : "-"
+                      )}
+                    </span>
+                  ) : (
+                    <span style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>
+                      Recordatorio
+                    </span>
+                  )}
                   {esPendiente && onMarcarPagado && (
                     <button
                       type="button"
                       disabled={pagandoId === tx.id}
                       onClick={() => void handleConfirmarPago(tx)}
                       className="btn-quick-paid"
-                      title="Marcar como pagado"
+                      title={tx.monto > 0 ? "Marcar como pagado" : "Marcar como completado"}
                     >
-                      {pagandoId === tx.id ? "..." : "✓ Pagado"}
+                      {pagandoId === tx.id ? "..." : tx.monto > 0 ? "✓ Pagado" : "✓ Listo"}
                     </button>
                   )}
                   <button

@@ -6,6 +6,7 @@ import {
   daysInMonth,
   formatearFechaDMY,
   formatearHoraLima,
+  obtenerHoyISO,
 } from "@/lib/format";
 import { formatoMoneda } from "@/lib/monedas";
 import type { BilleteraDTO, TransaccionDTO } from "@/types";
@@ -63,8 +64,12 @@ export async function obtenerHistorialYPapelera(params: {
 
   let rangoInicio = params.inicio;
   let rangoFin = params.fin;
+  const hoyIso = obtenerHoyISO();
+  const mesActualNum = Number(hoyIso.slice(5, 7));
+  const anioActualNum = Number(hoyIso.slice(0, 4));
   const mesNum = Number(params.historialMes);
   const anioNum = Number(params.historialAnio);
+
   if (
     Number.isInteger(mesNum) &&
     mesNum >= 1 &&
@@ -73,8 +78,13 @@ export async function obtenerHistorialYPapelera(params: {
     anioNum >= 1900 &&
     anioNum <= 3999
   ) {
+    // Modo "Ver Mes": usa el mes y año seleccionados
     rangoInicio = buildIsoDate(anioNum, mesNum, 1);
     rangoFin = buildIsoDate(anioNum, mesNum, daysInMonth(anioNum, mesNum));
+  } else {
+    // Modo "Historial": solo movimientos recientes del mes actual en tiempo real
+    rangoInicio = buildIsoDate(anioActualNum, mesActualNum, 1);
+    rangoFin = buildIsoDate(anioActualNum, mesActualNum, daysInMonth(anioActualNum, mesActualNum));
   }
 
   const condicionesHistorial = [

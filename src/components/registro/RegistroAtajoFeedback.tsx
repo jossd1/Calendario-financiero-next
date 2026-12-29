@@ -108,7 +108,18 @@ export default function RegistroAtajoFeedback({
   return (
     <>
       <div className="reg-meta-footer">
-        <small style={{ fontSize: "0.72rem", color: colorHint }}>
+        <small
+          style={{
+            fontSize: "0.72rem",
+            color: colorHint,
+            minWidth: 0,
+            flex: 1,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+          title={textoIzquierda}
+        >
           {textoIzquierda}
         </small>
 

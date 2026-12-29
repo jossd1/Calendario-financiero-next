@@ -1,7 +1,8 @@
-import { and, asc, between, desc, eq, gt } from "drizzle-orm";
+import { and, between, desc, eq, gt } from "drizzle-orm";
 import { db } from "@/db";
-import { metasDeudas, transacciones } from "@/db/schema";
+import { transacciones } from "@/db/schema";
 import { obtenerAjustesApp } from "@/lib/ajustes";
+import { calcularComparativaKpiPeriodo, obtenerMetasPerfil } from "@/lib/dashboard/kpiPeriodo";
 import {
   calcularTopEgresoKpi,
   compilarAnalisis,
@@ -19,7 +20,6 @@ import {
 import {
   calcularNavegacionPeriodo,
   calcularRangoPeriodo,
-  calcularRangoPeriodoAnterior,
   limitarFechaAnios,
 } from "@/lib/dashboard/periodos";
 import { compilarPresupuestos } from "@/lib/dashboard/presupuestos";
@@ -35,16 +35,7 @@ import { obtenerMonedaInfo } from "@/lib/monedas";
 import { compilarKpiGeneralResumen } from "@/lib/dashboard/kpiGeneral";
 import { obtenerCategoriasPerfil, obtenerPerfilActivo } from "@/lib/perfil";
 import { obtenerBilleterasPerfil } from "@/lib/billeteras";
-import type {
-  ComparativaKpiDTO,
-  DashboardEstadoDTO,
-  VistaCalendario,
-} from "@/types";
-
-function calcularDeltaPct(actual: number, anterior: number): number | null {
-  if (anterior === 0) return null;
-  return Number((((actual - anterior) / anterior) * 100).toFixed(1));
-}
+import type { DashboardEstadoDTO, VistaCalendario } from "@/types";
 
 export interface CompilarDashboardParams {
   vista?: string | null;
@@ -112,7 +103,6 @@ export async function compilarEstadoDashboard(
     eq(transacciones.perfil_id, perfilActual.id),
     eq(transacciones.eliminado, false),
     between(transacciones.fecha, inicioConsultaGrid, finConsultaGrid),
-    gt(transacciones.monto, "0"),
   ];
   if (billeteraActivaId) {
     condGrid.push(eq(transacciones.billetera_id, billeteraActivaId));
@@ -147,45 +137,20 @@ export async function compilarEstadoDashboard(
     ? calcularTopEgresoKpi(txPeriodo, totalEgresos, todas, moneda)
     : null;
 
-  let comparativaKpi: ComparativaKpiDTO | null = null;
-  if (ajustes.comparativasKpi && vista !== "general") {
-    const { prevInicio, prevFin } = calcularRangoPeriodoAnterior(
-      vista,
-      fechaRef,
-      inicio,
-      fin
-    );
-    const condPrev = [
-      eq(transacciones.perfil_id, perfilActual.id),
-      eq(transacciones.eliminado, false),
-      between(transacciones.fecha, prevInicio, prevFin),
-      gt(transacciones.monto, "0"),
-    ];
-    if (billeteraActivaId) {
-      condPrev.push(eq(transacciones.billetera_id, billeteraActivaId));
-    }
-    const filasPrev = await db
-      .select({ tipo: transacciones.tipo, monto: transacciones.monto })
-      .from(transacciones)
-      .where(and(...condPrev));
-
-    let ingPrev = 0;
-    let egrPrev = 0;
-    for (const r of filasPrev) {
-      const m = Number(r.monto);
-      if (r.tipo === "ingreso") ingPrev += m;
-      else egrPrev += m;
-    }
-    const balPrev = ingPrev - egrPrev;
-    comparativaKpi = {
-      ingresos_anterior: Number(ingPrev.toFixed(2)),
-      egresos_anterior: Number(egrPrev.toFixed(2)),
-      balance_anterior: Number(balPrev.toFixed(2)),
-      ingresos_pct_delta: calcularDeltaPct(totalIngresos, ingPrev),
-      egresos_pct_delta: calcularDeltaPct(totalEgresos, egrPrev),
-      balance_diff: Number((balanceNeto - balPrev).toFixed(2)),
-    };
-  }
+  const comparativaKpi =
+    ajustes.comparativasKpi && vista !== "general"
+      ? await calcularComparativaKpiPeriodo({
+          perfilId: perfilActual.id,
+          billeteraId: billeteraActivaId,
+          vista,
+          fechaRef,
+          inicio,
+          fin,
+          totalIngresos,
+          totalEgresos,
+          balanceNeto,
+        })
+      : null;
 
   const semanasCalendario =
     vista === "mensual"
@@ -310,23 +275,7 @@ export async function compilarEstadoDashboard(
         })
       : null;
 
-  const filasMetas = await db
-    .select()
-    .from(metasDeudas)
-    .where(eq(metasDeudas.perfil_id, perfilActual.id))
-    .orderBy(asc(metasDeudas.orden), asc(metasDeudas.id));
-
-  const metasLista = filasMetas.map((m) => ({
-    id: m.id,
-    perfil_id: m.perfil_id,
-    tipo: (m.tipo === "deuda" ? "deuda" : "meta") as "meta" | "deuda",
-    nombre: m.nombre,
-    monto_objetivo: Number(m.monto_objetivo),
-    monto_abonado: Number(m.monto_abonado),
-    fecha_limite: m.fecha_limite ?? null,
-    pagada: Boolean(m.pagada),
-    orden: m.orden,
-  }));
+  const metasLista = await obtenerMetasPerfil(perfilActual.id);
 
   return {
     perfiles,

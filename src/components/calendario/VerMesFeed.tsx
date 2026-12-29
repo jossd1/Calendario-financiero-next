@@ -50,7 +50,7 @@ export default function VerMesFeed({
 
   useEffect(() => {
     setDiasVisiblesCount(TAMANO_BLOQUE_DIAS);
-  }, [mesNum, anioNum, agrupadosPorDia]);
+  }, [mesNum, anioNum]);
 
   useEffect(() => {
     const el = centinelaRef.current;

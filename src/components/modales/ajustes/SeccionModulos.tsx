@@ -90,13 +90,6 @@ export default function SeccionModulos({
         onChange={(v) => void onActualizarConfig({ generalMostrarRecords: v })}
       />
       <AjustesToggleRow
-        titulo="Vista General: Comparativa Año vs Año"
-        descripcion="Tabla resumen comparando todos tus años registrados."
-        badge="Activo"
-        checked={ajustes.generalMostrarAnual}
-        onChange={(v) => void onActualizarConfig({ generalMostrarAnual: v })}
-      />
-      <AjustesToggleRow
         titulo="Vista General: Consolidado Multi-Perfil"
         descripcion="Habilita el selector para ver el total sumado de perfiles con la misma moneda."
         badge="Activo"

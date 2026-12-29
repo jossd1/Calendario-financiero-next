@@ -22,6 +22,7 @@ interface DashboardWorkspaceProps {
   modoClick: ModoCalendarioClick;
   rangoDesde: string | null;
   rangoHasta: string | null;
+  onRefrescarEstado?: () => Promise<void>;
   billeteraRegistroId: number | null;
   modoSimpleForm: boolean;
   vistaAnalisis?: boolean;
@@ -113,6 +114,7 @@ export default function DashboardWorkspace(p: DashboardWorkspaceProps) {
             balanceNetoGeneral={estado.balance_neto_general ?? estado.balance_neto}
             metasDeudas={estado.metas_deudas ?? []}
             onAbrirMetas={p.onAbrirMetas}
+            onRefrescarEstado={p.onRefrescarEstado}
             onPagarMeta={p.onPagarMeta}
             totalIngresos={kpiModoGeneral && estado.kpi_general ? estado.kpi_general.total_ingresos : estado.total_ingresos}
             totalEgresos={kpiModoGeneral && estado.kpi_general ? estado.kpi_general.total_egresos : estado.total_egresos}
@@ -138,10 +140,10 @@ export default function DashboardWorkspace(p: DashboardWorkspaceProps) {
           moneda={moneda}
           categorias={estado.categorias}
           modoAnalisis={p.modoAnalisis}
-          mostrarComparativa={estado.ajustes.analisisMostrarComparativa}
           manualDesde={p.manualDesde}
           manualHasta={p.manualHasta}
           manualTipo={p.manualTipo}
+          mostrarComparativa={true}
           modoPrivacidad={estado.ajustes.modoPrivacidad}
           paletaSobria={estado.ajustes.paletaSobria}
           textos={estado.textos}

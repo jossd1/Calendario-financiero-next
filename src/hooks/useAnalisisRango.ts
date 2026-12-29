@@ -81,6 +81,7 @@ export function useAnalisisRango({
   return {
     modoClick,
     setModoClick,
+    primerToque,
     setPrimerToque,
     rangoDesde,
     rangoHasta,

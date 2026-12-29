@@ -163,6 +163,7 @@ export default function ModalPapelera({
             style={{
               maxHeight: "290px",
               overflowY: "auto",
+              overflowX: "hidden",
               display: "flex",
               flexDirection: "column",
               gap: "8px",
@@ -184,7 +185,7 @@ export default function ModalPapelera({
                     gap: "12px",
                   }}
                 >
-                  <div style={{ minWidth: 0 }}>
+                  <div style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere", wordBreak: "break-word" }}>
                     <div style={{ fontWeight: 600 }}>
                       {p.descripcion || p.categoria}
                     </div>

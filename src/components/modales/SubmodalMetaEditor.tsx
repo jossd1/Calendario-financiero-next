@@ -15,7 +15,6 @@ interface SubmodalMetaEditorProps {
 export default function SubmodalMetaEditor({
   abierto, editando, monedaSimbolo, onCerrar, onGuardado, onNotificar,
 }: SubmodalMetaEditorProps) {
-  const [tipo, setTipo] = useState<"meta" | "deuda">("meta");
   const [nombre, setNombre] = useState("");
   const [total, setTotal] = useState("");
   const [fecha, setFecha] = useState("");
@@ -29,12 +28,10 @@ export default function SubmodalMetaEditor({
     if (!abierto) return;
     setContadorRapido(0);
     if (editando) {
-      setTipo(editando.tipo);
       setNombre(editando.nombre);
       setTotal(String(editando.monto_objetivo));
       setFecha(editando.fecha_limite ?? "");
     } else {
-      setTipo("meta");
       setNombre("");
       setTotal("");
       setFecha("");
@@ -63,7 +60,7 @@ export default function SubmodalMetaEditor({
         method: editando ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          tipo,
+          tipo: "deuda",
           nombre: nombre.trim(),
           monto_objetivo: total,
           monto_abonado: editando?.monto_abonado ?? 0,
@@ -84,6 +81,8 @@ export default function SubmodalMetaEditor({
         setTotal("");
         nombreRef.current?.focus();
       }
+    } catch {
+      onNotificar("error", "Error de red al guardar.");
     } finally {
       setGuardando(false);
     }
@@ -114,28 +113,24 @@ export default function SubmodalMetaEditor({
         role="dialog"
         aria-modal="true"
       >
-        <div className="modal-content-box" style={{ position: "relative", overflow: "hidden", gap: "14px" }}>
+        <div className="modal-content-box" style={{ position: "relative", overflow: "hidden", gap: "16px" }}>
           <div
             aria-hidden="true"
             style={{
-              position: "absolute",
-              top: 0,
-              left: "50%",
-              transform: "translateX(-50%)",
-              width: "64%",
-              height: "2px",
+              position: "absolute", top: 0, left: "50%", transform: "translateX(-50%)",
+              width: "68%", height: "2px",
               background: "linear-gradient(90deg, transparent 0%, #a855f7 50%, transparent 100%)",
               pointerEvents: "none",
             }}
           />
-          <div className="panel-header">
+          <div className="panel-header" style={{ marginBottom: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
               <span className="cat-color-dot" style={{ backgroundColor: "#a855f7" }} />
               <h3 className="panel-title" style={{ fontSize: "0.95rem" }}>
                 {editando ? "Editar meta / deuda" : "Nueva meta / deuda"}
               </h3>
               {!editando && contadorRapido > 0 && (
-                <span style={{ fontSize: "0.72rem", padding: "1px 7px", borderRadius: "999px", background: "rgba(168, 85, 247, 0.16)", color: "#d8b4fe", fontWeight: 700 }}>
+                <span style={{ fontSize: "0.7rem", padding: "2px 7px", borderRadius: "999px", background: "rgba(168, 85, 247, 0.16)", color: "#d8b4fe", fontWeight: 700 }}>
                   +{contadorRapido}
                 </span>
               )}
@@ -144,15 +139,6 @@ export default function SubmodalMetaEditor({
           </div>
 
           <form onSubmit={(e) => void guardar(e)} className="form-stack">
-            <div className="mode-pill-group">
-              <button type="button" className={`mode-pill-btn ${tipo === "meta" ? "active-ver-mes" : ""}`} onClick={() => setTipo("meta")}>
-                Meta
-              </button>
-              <button type="button" className={`mode-pill-btn ${tipo === "deuda" ? "active-ver-dia" : ""}`} onClick={() => setTipo("deuda")}>
-                Deuda
-              </button>
-            </div>
-
             <input
               ref={nombreRef}
               type="text"
@@ -161,6 +147,7 @@ export default function SubmodalMetaEditor({
               placeholder="Nombre de la meta o deuda..."
               maxLength={100}
               className="input-control"
+              style={{ height: "42px", fontSize: "0.94rem", fontWeight: 500 }}
               required
             />
 
@@ -168,29 +155,18 @@ export default function SubmodalMetaEditor({
               <div className="form-field">
                 <label>Total ({monedaSimbolo})</label>
                 <input
-                  type="number"
-                  step="0.01"
-                  min="1"
-                  max="999999.99"
-                  value={total}
-                  onChange={(e) => setTotal(e.target.value)}
-                  placeholder="1000"
-                  className="input-control tabular-nums"
-                  required
+                  type="number" step="0.01" min="1" max="999999.99"
+                  value={total} onChange={(e) => setTotal(e.target.value)}
+                  placeholder="1000" className="input-control tabular-nums" required
                 />
               </div>
               <div className="form-field">
                 <label>Fecha límite</label>
-                <input
-                  type="date"
-                  value={fecha}
-                  onChange={(e) => setFecha(e.target.value)}
-                  className="input-control tabular-nums"
-                />
+                <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} className="input-control tabular-nums" />
               </div>
             </div>
 
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", paddingTop: "6px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", paddingTop: "8px", borderTop: "1px solid var(--border-hairline)" }}>
               <button type="submit" disabled={guardando} className="btn btn-primary btn-sm">
                 {guardando ? "..." : editando ? "Guardar cambios" : modoRapido ? "Enter ↵ Guardar y otra" : "Guardar"}
               </button>

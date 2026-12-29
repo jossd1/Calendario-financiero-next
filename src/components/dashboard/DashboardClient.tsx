@@ -13,6 +13,7 @@ import { useDashboardState } from "@/hooks/useDashboardState";
 import { useModoEnfoque } from "@/hooks/useModoEnfoque";
 import { limitarFechaAnios } from "@/lib/dashboard/periodos";
 import { addDaysISO, addMonthsISO } from "@/lib/format";
+import { useDashboardBootstrap } from "@/hooks/useDashboardBootstrap";
 import type { DashboardEstadoDTO, TransaccionDTO } from "@/types";
 
 const noopTexto = () => {};
@@ -29,6 +30,7 @@ export default function DashboardClient({ initialEstado }: { initialEstado: Dash
   const [modalAjustesAbierto, setModalAjustesAbierto] = useState(false);
   const [modalBuscadorAbierto, setModalBuscadorAbierto] = useState(false);
   const [modalMetasAbierto, setModalMetasAbierto] = useState(false);
+  const [pendientesVistos, setPendientesVistos] = useState(false);
   const [txEditando, setTxEditando] = useState<TransaccionDTO | null>(null);
   const [modoCombo, setModoCombo] = useState<"perfiles" | "billeteras">("perfiles");
   const [modoSimpleForm, setModoSimpleForm] = useState(true);
@@ -41,77 +43,15 @@ export default function DashboardClient({ initialEstado }: { initialEstado: Dash
   const { estado } = ds;
   const enVistaTodos = Boolean(estado.billeteras && estado.billeteras.length > 0) && !estado.billetera_activa_id;
 
-  useEffect(() => {
-    if (estado.billeteras.length === 0) setModoCombo("perfiles");
-  }, [estado.billeteras.length]);
-
-  useEffect(() => {
-    const savedCombo = window.localStorage.getItem("cf_modo_combo");
-    if (savedCombo === "billeteras" && estado.billeteras.length > 0) {
-      setModoCombo("billeteras");
-    }
-    const params = new URLSearchParams(window.location.search);
-    if (!params.get("vista")) {
-      const savedVista = window.localStorage.getItem("cf_ultima_vista") as typeof estado.vista | null;
-      if (savedVista && savedVista !== estado.vista) {
-        void ds.refrescarEstado({ vista: savedVista });
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    window.localStorage.setItem("cf_ultima_vista", estado.vista);
-  }, [estado.vista]);
-
-  useEffect(() => {
-    if (!enVistaTodos || estado.billeteras.length === 0) return;
-    const savedId = Number(window.localStorage.getItem(`cf_bil_defecto_${estado.perfil_actual.id}`) ?? "0");
-    if (savedId && estado.billeteras.some((b) => b.id === savedId)) {
-      ds.setBilleteraRegistroId(savedId);
-    }
-  }, [enVistaTodos, estado.billeteras, estado.perfil_actual.id, ds]);
-
-  useEffect(() => {
-    if (!estado.ajustes.programadosActivos) return;
-    const porAtender = estado.pendientes_programados.filter(
-      (tx) => tx.fecha_iso <= estado.hoy_iso
-    );
-    if (porAtender.length === 0) return;
-    const vencidos = porAtender.filter((tx) => tx.fecha_iso < estado.hoy_iso).length;
-    const texto =
-      vencidos > 0
-        ? `⏳ Tienes ${porAtender.length} pago(s) pendiente(s) (${vencidos} vencido(s)).`
-        : `⏳ Tienes ${porAtender.length} pago(s) pendiente(s) para hoy.`;
-    ds.notificar(vencidos > 0 ? "error" : "success", texto);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    const freq = window.localStorage.getItem("cf_backup_auto");
-    const ruta = window.localStorage.getItem("cf_backup_ruta")?.trim();
-    if (!ruta || (freq !== "diario" && freq !== "semanal")) return;
-    const ultimoMs = Number(window.localStorage.getItem("cf_backup_ultimo_ms") ?? "0");
-    const intervalo = freq === "semanal" ? 7 * 86400000 : 86400000;
-    if (Date.now() - ultimoMs < intervalo) return;
-
-    window.localStorage.setItem("cf_backup_ultimo_ms", String(Date.now()));
-    const maxRetencion = Number(window.localStorage.getItem("cf_backup_max") ?? "10") || 10;
-
-    void fetch("/api/backups", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ruta, maxRetencion }),
-    })
-      .then((r) => r.json())
-      .then((data) => {
-        if (data.ok && data.respaldo) {
-          ds.notificar("success", `💾 Respaldo automático guardado (${data.respaldo.nombre}).`);
-        }
-      })
-      .catch(() => {});
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const boot = useDashboardBootstrap({
+    estado,
+    enVistaTodos,
+    setModoCombo,
+    setBilleteraRegistroId: ds.setBilleteraRegistroId,
+    refrescarEstado: ds.refrescarEstado,
+    handleActualizarConfig: ds.handleActualizarConfig,
+    notificar: ds.notificar,
+  });
 
   const actions = useDashboardActions({
     estado, notificar: ds.notificar, lanzarToastSutil: ds.lanzarToastSutil,
@@ -181,6 +121,10 @@ export default function DashboardClient({ initialEstado }: { initialEstado: Dash
     onTeclaDirecta: useCallback((key: string) => setTeclaPendiente({ key, id: Date.now() }), []),
   });
 
+  const pendientesHoyCount = estado.pendientes_programados.filter(
+    (tx) => tx.fecha_iso <= estado.hoy_iso
+  ).length;
+
   return (
     <div
       className={[
@@ -197,12 +141,17 @@ export default function DashboardClient({ initialEstado }: { initialEstado: Dash
         vistaActual={estado.vista} vistaSemanalActiva={estado.ajustes.vistaSemanal}
         onCambiarVista={(v) => { setVistaAnalisis(false); void ds.refrescarEstado({ vista: v }); }}
         modalPerfilesAbierto={modalPerfilesAbierto}
-        hayPendientesHoy={estado.pendientes_programados.some((tx) => tx.fecha_iso <= estado.hoy_iso)}
-        cantidadPapelera={estado.papelera.length} cantidadPendientes={estado.pendientes_programados.length}
-        programadosActivos={estado.ajustes.programadosActivos} modoPrivacidad={estado.ajustes.modoPrivacidad}
-        paletaSobria={estado.ajustes.paletaSobria} mostrarBotonPaletaTopbar={estado.ajustes.mostrarBotonPaletaTopbar}
-        authPinActivo={estado.ajustes.authPinActivo} textos={estado.textos}
-        editModeTextos={false} onGuardarTexto={noopTexto}
+        hayPendientesHoy={pendientesHoyCount > 0 && !pendientesVistos}
+        cantidadPapelera={estado.papelera.length} 
+        cantidadPendientes={pendientesHoyCount}
+        programadosActivos={estado.ajustes.programadosActivos} 
+        modoPrivacidad={estado.ajustes.modoPrivacidad}
+        paletaSobria={estado.ajustes.paletaSobria} 
+        mostrarBotonPaletaTopbar={estado.ajustes.mostrarBotonPaletaTopbar}
+        authPinActivo={estado.ajustes.authPinActivo} 
+        textos={estado.textos}
+        editModeTextos={false} 
+        onGuardarTexto={noopTexto}
         onTogglePrivacidad={() => void ds.handleActualizarConfig({ modoPrivacidad: !estado.ajustes.modoPrivacidad })}
         onTogglePaletaSobria={() => void ds.handleActualizarConfig({ paletaSobria: !estado.ajustes.paletaSobria })}
         onBloquearPin={async () => { await fetch("/api/auth/pin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "bloquear" }) }); router.refresh(); }}
@@ -225,7 +174,10 @@ export default function DashboardClient({ initialEstado }: { initialEstado: Dash
         }}
         onAbrirCategorias={() => setModalCategoriasAbierto(true)}
         onAbrirPapelera={() => setModalPapeleraAbierto(true)}
-        onAbrirProgramados={() => setModalProgramadosAbierto(true)}
+        onAbrirProgramados={() => {
+          setPendientesVistos(true);
+          setModalProgramadosAbierto(true);
+        }}
         onAbrirAjustes={() => setModalAjustesAbierto(true)}
         onResetInicio={() => { setVistaAnalisis(false); void actions.handleResetInicio(); }}
         onToggleModoEnfoque={zen.toggleModoEnfoque}
@@ -251,6 +203,7 @@ export default function DashboardClient({ initialEstado }: { initialEstado: Dash
         kpiModoGeneral={kpiModoGeneral} notchLeft={zen.notchLeft} calPanelRef={zen.calPanelRef}
         diaSeleccionado={ds.diaSeleccionado} modoClick={ds.modoClick}
         onMarcarPagado={actions.handleMarcarPagado}
+        onRefrescarEstado={async () => { await ds.refrescarEstado(); }}
         rangoDesde={ds.rangoDesde} rangoHasta={ds.rangoHasta}
         billeteraRegistroId={ds.billeteraRegistroId} modoSimpleForm={modoSimpleForm}
         focusPing={ds.focusPing} teclaPendiente={teclaPendiente} ultimosCreadosIds={ultimosCreadosIds}
@@ -260,26 +213,30 @@ export default function DashboardClient({ initialEstado }: { initialEstado: Dash
         vistaAnalisis={vistaAnalisis}
         onCambiarVista={(v) => { setVistaAnalisis(false); void ds.refrescarEstado({ vista: v }); }}
         onToggleKpiModoGeneral={() => setKpiModoGeneral((v) => !v)}
-        onEstablecerBilleteraDefecto={(bil) => {
-          window.localStorage.setItem(`cf_bil_defecto_${estado.perfil_actual.id}`, String(bil.id));
-          ds.setBilleteraRegistroId(bil.id);
-          ds.notificar("success", `Billetera por defecto: ${bil.icono} ${bil.nombre}`);
-        }}
-        onEstablecerCategoriaDefecto={async (cat) => {
-          await ds.handleActualizarConfig({
-            categoriasPredeterminadasPorPerfil: {
-              ...(estado.ajustes.categoriasPredeterminadasPorPerfil ?? {}),
-              [estado.perfil_actual.id]: cat.nombre,
-            },
-          });
-          ds.notificar("success", `Categoría por defecto: ${cat.nombre}`);
-        }}
+        onEstablecerBilleteraDefecto={boot.establecerBilleteraDefecto}
+        onEstablecerCategoriaDefecto={boot.establecerCategoriaDefecto}
         onNavegarPeriodo={(fecha) => { if (estado.vista === "dia") ds.setDiaSeleccionado(fecha); void ds.refrescarEstado({ fecha }); }}
         onIrHoy={() => { ds.setDiaSeleccionado(estado.hoy_iso); void ds.refrescarEstado({ fecha: estado.hoy_iso }); }}
         onToggleConsolidado={(consolidado) => { ds.setGeneralConsolidado(consolidado); void ds.refrescarEstado({ generalConsolidado: consolidado }); }}
         onCambiarModoClick={ds.setModoClick} onAbrirBuscador={() => setModalBuscadorAbierto(true)}
-        onClicDia={(f) => void ds.handleClicDia(f)}
-        onClicMesAnual={(anio, mes) => void ds.handleClicMesAnual(anio, mes)}
+        onClicDia={async (f) => {
+          const completandoRango =
+            ds.modoClick === "analizar_dia" && Boolean(ds.primerToque) && !(ds.rangoDesde && ds.rangoHasta);
+          await ds.handleClicDia(f);
+          if (completandoRango) {
+            setVistaAnalisis(true);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
+        }}
+        onClicMesAnual={async (anio, mes) => {
+          const completandoRango =
+            ds.modoClick === "analizar_dia" && Boolean(ds.primerToque) && !(ds.rangoDesde && ds.rangoHasta);
+          await ds.handleClicMesAnual(anio, mes);
+          if (completandoRango) {
+            setVistaAnalisis(true);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
+        }}
         onVolverAlMes={() => { ds.setModoAnalisis("auto"); void ds.refrescarEstado({ vista: "mensual", analisisModo: "auto" }); }}
         onEditarTx={(tx) => setTxEditando(tx)} onEliminarTx={actions.handleEliminarTx}
         onConsumirTeclaPendiente={consumirTeclaPendiente}
@@ -318,19 +275,7 @@ export default function DashboardClient({ initialEstado }: { initialEstado: Dash
         onRefrescarPresupuestos={async () => { await ds.refrescarEstado(); }}
         onCambiarFiltrosHistorial={ds.handleCambiarFiltrosHistorial}
         onAbrirMetas={() => setModalMetasAbierto(true)}
-        onPagarMeta={async (meta) => {
-          const res = await fetch(`/api/metas/${meta.id}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ accion: "pagar" }),
-          });
-          const data = await res.json();
-          if (data.ok) {
-            ds.notificar("success", data.mensaje ?? "Meta/deuda completada.");
-          } else {
-            ds.notificar("error", data.error ?? "No se pudo completar.");
-          }
-        }}
+        onPagarMeta={boot.pagarMeta}
       />
 
       <ToastContainer toasts={ds.bottomToasts} />

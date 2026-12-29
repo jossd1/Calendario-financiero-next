@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import AppIcon from "@/components/AppIcon";
 import CustomSelect, { type CustomSelectOption } from "@/components/CustomSelect";
 import EditableText from "@/components/EditableText";
 import VerMesFeed from "@/components/calendario/VerMesFeed";
 import { MESES_ES } from "@/lib/format";
-import { mostrarMontoMoneda, obtenerMonedaInfo } from "@/lib/monedas";
+import HistorialTable from "@/components/HistorialTable";
+import { obtenerMonedaInfo } from "@/lib/monedas";
 import { useScrollFondoDashboard } from "@/hooks/useScrollFondoDashboard";
 import type { CategoriaDTO, BilleteraDTO, TextosUI, TransaccionDTO } from "@/types";
 
@@ -54,6 +54,7 @@ export default function TablaTransacciones({
   onEliminarTx,
 }: TablaTransaccionesProps) {
   const [armadoTxId, setArmadoTxId] = useState<number | null>(null);
+  const [contraido, setContraido] = useState(false);
   const { simbolo } = obtenerMonedaInfo(moneda);
 
   const colorPorCategoria = useMemo(() => {
@@ -123,7 +124,7 @@ export default function TablaTransacciones({
 
   return (
     <section className="panel" id="movimientos">
-      <div className="panel-header" style={{ gap: "12px", flexWrap: "wrap" }}>
+      <div className="panel-header hist-header-grid" style={{ gap: "12px", flexWrap: "wrap" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
           <h3 className="panel-title">
             {esModoVerMes ? (
@@ -137,7 +138,7 @@ export default function TablaTransacciones({
               />
             )}
           </h3>
-
+            
           <div className="mode-pill-group" role="tablist" aria-label="Modo de historial">
             <button
               type="button"
@@ -159,14 +160,36 @@ export default function TablaTransacciones({
               Ver Mes
             </button>
           </div>
-
-          {!esModoVerMes && (
-            <span className="hist-period-pill">
-              {tituloPeriodo} · {initialItems.length} reg.
-            </span>
-          )}
         </div>
 
+        <button
+          type="button"
+          onClick={() => {
+            if (!contraido) {
+              window.scrollTo({ top: 0, behavior: "smooth" });
+              setTimeout(() => setContraido(true), 320);
+            } else {
+              setContraido(false);
+            }
+          }}
+          className={`hist-curtain-btn ${contraido ? "is-collapsed" : ""}`}
+          title={contraido ? "Expandir tabla" : "Contraer y subir al inicio"}
+          aria-label={contraido ? "Expandir tabla" : "Contraer tabla"}
+        >
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            style={{
+              transform: contraido ? "rotate(180deg)" : "rotate(0deg)",
+              transition: "transform 0.22s ease",
+            }}
+          >
+            <path d="M12 6l8 11H4z" />
+          </svg>
+        </button>
+          
         <div className="filter-bar">
           <CustomSelect
             ariaLabel="Buscar Mes"
@@ -185,137 +208,41 @@ export default function TablaTransacciones({
           />
         </div>
       </div>
-
-      {esModoVerMes ? (
-        <VerMesFeed
-          items={initialItems}
-          mesNum={mesNum}
-          anioNum={Number(filtroAnio) || baseAnio}
-          nombreMes={nombreMesActivo}
-          moneda={moneda}
-          onMarcarPagado={onMarcarPagado}
-          colorPorCategoria={colorPorCategoria}
-          billeteraMap={billeteraMap}
-          tieneBilleteras={tieneBilleteras}
-          modoPrivacidad={modoPrivacidad}
-          armadoTxId={armadoTxId}
-          onEditarTx={onEditarTx}
-          onEliminarTx={(id) => void handleDobleClickEliminar(id)}
-        />
-      ) : (
-        <div
-          id="tablaScrollContainer"
-          style={{ overflowY: sinLimiteHistorial ? "visible" : scrollDesbloqueado ? "auto" : "hidden" }}
-          className={`hist-table-wrap ${sinLimiteHistorial ? "is-unlimited" : ""}`}
-          >
-        <table className="tx-table tx-table-modern">
-            <thead>
-              <tr>
-                <th style={{ width: "160px" }}>Fecha / Hora</th>
-                <th>Monto ({simbolo})</th>
-                <th>Categoría</th>
-                {tieneBilleteras && <th>Billetera</th>}
-                <th>Descripción</th>
-                <th className="num">Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {initialItems.length > 0 ? (
-                initialItems.map((tx) => {
-                  const esPendiente = tx.estado !== "pagado";
-                  const sub = tx.billetera_id ? billeteraMap.get(tx.billetera_id) : undefined;
-                  return (
-                    <tr key={tx.id} className={esPendiente ? "is-pending-row" : undefined}>
-                      <td className="tabular-nums" style={{ fontSize: "0.82rem" }}>
-                        <span>{tx.fecha_fmt}</span>
-                        <span style={{ color: "var(--text-muted)", marginLeft: "6px" }}>
-                          {tx.hora_fmt}
-                        </span>
-                      </td>
-                      <td
-                        className={`tabular-nums ${tx.tipo === "ingreso" ? "amt-in" : "amt-out"} ${
-                          modoPrivacidad ? "privacy-dots" : ""
-                        }`}
-                        style={{ fontWeight: 600 }}
-                      >
-                        {mostrarMontoMoneda(
-                          tx.monto_fmt,
-                          modoPrivacidad,
-                          moneda,
-                          tx.tipo === "ingreso" ? "+" : "-"
-                        )}
-                      </td>
-                      <td>
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
-                          <span
-                            className="cat-color-dot"
-                            style={{ backgroundColor: colorPorCategoria.get(tx.categoria) ?? "#3b82f6" }}
-                          />
-                          {esPendiente && (
-                            <span className="pending-hourglass" title={`Estado: ${tx.estado}`}>
-                              ⏳
-                            </span>
-                          )}
-                          <span style={{ fontWeight: 500 }}>{tx.categoria}</span>
-                        </span>
-                      </td>
-                      {tieneBilleteras && (
-                        <td>
-                          {sub || tx.billetera_nombre ? (
-                            <span className="hist-wallet-tag">
-                              {sub ? `${sub.icono} ${sub.nombre}` : tx.billetera_nombre}
-                            </span>
-                          ) : (
-                            <span style={{ color: "var(--text-muted)" }}>—</span>
-                          )}
-                        </td>
-                      )}
-                      <td style={{ color: "var(--text-secondary)" }}>{tx.descripcion || "—"}</td>
-                      <td className="num">
-                        <div className="row-actions">
-                          {esPendiente && onMarcarPagado && (
-                            <button
-                              type="button"
-                              onClick={() => void onMarcarPagado(tx)}
-                              className="btn-quick-paid"
-                              title="Marcar como pagado"
-                            >
-                              ✓ Pagado
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => onEditarTx(tx)}
-                            className="btn btn-secondary btn-sm"
-                            style={{ padding: "2px 6px", fontSize: "0.75rem" }}
-                            title="Editar"
-                          >
-                            ✏️
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void handleDobleClickEliminar(tx.id)}
-                            className={`btn btn-danger btn-sm ${armadoTxId === tx.id ? "btn-danger-armed" : ""}`}
-                            style={{ padding: "2px 6px", fontSize: "0.75rem" }}
-                            title="Eliminar"
-                          >
-                            {armadoTxId === tx.id ? "⚠️" : <AppIcon name="papelera" size={14} />}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              ) : (
-                <tr>
-                  <td colSpan={tieneBilleteras ? 6 : 5}>
-                    <div className="empty-state">No hay transacciones registradas en este periodo.</div>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+      
+      {!contraido && (
+        esModoVerMes ? (
+          <VerMesFeed
+            items={initialItems}
+            mesNum={mesNum}
+            anioNum={Number(filtroAnio) || baseAnio}
+            nombreMes={nombreMesActivo}
+            moneda={moneda}
+            onMarcarPagado={onMarcarPagado}
+            colorPorCategoria={colorPorCategoria}
+            billeteraMap={billeteraMap}
+            tieneBilleteras={tieneBilleteras}
+            modoPrivacidad={modoPrivacidad}
+            armadoTxId={armadoTxId}
+            onEditarTx={onEditarTx}
+            onEliminarTx={(id) => void handleDobleClickEliminar(id)}
+          />
+        ) : (
+          <HistorialTable
+            items={initialItems}
+            simbolo={simbolo}
+            moneda={moneda}
+            colorPorCategoria={colorPorCategoria}
+            billeteraMap={billeteraMap}
+            tieneBilleteras={tieneBilleteras}
+            modoPrivacidad={modoPrivacidad}
+            sinLimiteHistorial={sinLimiteHistorial}
+            scrollDesbloqueado={scrollDesbloqueado}
+            armadoTxId={armadoTxId}
+            onMarcarPagado={onMarcarPagado}
+            onEditarTx={onEditarTx}
+            onEliminarTx={(id) => void handleDobleClickEliminar(id)}
+          />
+        )
       )}
     </section>
   );

@@ -175,83 +175,158 @@ export default function ModalProgramados({
               display: "flex",
               flexDirection: "column",
               gap: "8px",
+              overflowX: "hidden",
             }}
           >
             {items.length > 0 ? (
               items.map((tx) => {
                 const vencidoOHoy = tx.fecha_iso <= hoyIso;
-                return (
-                <div
-                  key={tx.id}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    background: vencidoOHoy ? "rgba(245, 158, 11, 0.08)" : "rgba(255,255,255,0.03)",
-                    border: vencidoOHoy ? "1px solid rgba(245, 158, 11, 0.42)" : "1px solid var(--border-hairline)",
-                    padding: "9px 12px",
-                    borderRadius: "9px",
-                    gap: "12px",
-                    flexWrap: "wrap",
-                  }}
-                >
-                  <div>
-                    <div style={{ display: "flex", alignItems: "center", gap: "7px" }}>
-                      {vencidoOHoy && <span className="hourglass-trampoline" style={{ fontSize: "0.85rem" }}>⏳</span>}
-                      <strong>{tx.descripcion || tx.categoria}</strong>
-                      {vencidoOHoy && (
-                        <span style={{ fontSize: "0.68rem", padding: "1px 6px", borderRadius: "6px", background: "rgba(245, 158, 11, 0.18)", color: "#fbbf24", fontWeight: 600 }}>
-                          {tx.fecha_iso < hoyIso ? "Vencido" : "Hoy"}
-                        </span>
-                      )}
-                    </div>
-                    <div style={{ fontSize: "0.74rem", color: "var(--text-secondary)", marginTop: "2px" }}>
-                      {tx.fecha_fmt} · {tx.categoria}
-                    </div>
-                  </div>
+                const esTextoLargo = (tx.descripcion || tx.categoria).length > 34;
+                const badgeHoy = vencidoOHoy ? (
+                  <span
+                    style={{
+                      fontSize: "0.68rem",
+                      padding: "1px 7px",
+                      borderRadius: "6px",
+                      background: "rgba(245, 158, 11, 0.18)",
+                      color: "#fbbf24",
+                      fontWeight: 600,
+                      whiteSpace: "nowrap",
+                      flexShrink: 0,
+                    }}
+                  >
+                    {tx.fecha_iso < hoyIso ? "Vencido" : "Hoy"}
+                  </span>
+                ) : null;
 
-                  <div style={{ display: "flex", alignItems: "center", gap: "7px" }}>
-                    {tx.monto > 0 && (
-                      <span
-                        className={`tabular-nums ${tx.tipo === "ingreso" ? "amt-in" : "amt-out"} ${maskClass}`}
-                        style={{ fontWeight: 700, fontSize: "0.88rem" }}
+                return (
+                  <div
+                    key={tx.id}
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: esTextoLargo ? "stretch" : "center",
+                      background: vencidoOHoy
+                        ? "rgba(245, 158, 11, 0.08)"
+                        : "rgba(255,255,255,0.03)",
+                      border: vencidoOHoy
+                        ? "1px solid rgba(245, 158, 11, 0.42)"
+                        : "1px solid var(--border-hairline)",
+                      padding: "10px 12px",
+                      borderRadius: "9px",
+                      gap: "12px",
+                    }}
+                  >
+                    <div
+                      style={{
+                        flex: "1 1 200px",
+                        minWidth: 0,
+                        overflowWrap: "anywhere",
+                        wordBreak: "break-word",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "7px",
+                          flexWrap: esTextoLargo ? "nowrap" : "wrap",
+                        }}
                       >
-                        {mostrarMontoMoneda(tx.monto_fmt, modoPrivacidad, moneda, tx.tipo === "ingreso" ? "+" : "-")}
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      disabled={confirmandoId === tx.id}
-                      onClick={() => void handleMarcarPagado(tx)}
-                      className="btn btn-primary btn-sm"
-                      style={{ padding: "3px 9px", fontSize: "0.75rem" }}
+                        {vencidoOHoy && (
+                          <span
+                            className="hourglass-trampoline"
+                            style={{ fontSize: "0.85rem", flexShrink: 0 }}
+                          >
+                            ⏳
+                          </span>
+                        )}
+                        <strong>{tx.descripcion || tx.categoria}</strong>
+                        {!esTextoLargo && badgeHoy}
+                      </div>
+                      <div
+                        style={{
+                          fontSize: "0.74rem",
+                          color: "var(--text-secondary)",
+                          marginTop: "3px",
+                        }}
+                      >
+                        {tx.fecha_fmt} · {tx.categoria}
+                      </div>
+                    </div>
+
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "flex-end",
+                        justifyContent: "space-between",
+                        alignSelf: "stretch",
+                        gap: "8px",
+                        flexShrink: 0,
+                      }}
                     >
-                      {confirmandoId === tx.id
-                        ? "..."
-                        : tx.monto > 0
-                        ? "✓ Pagado"
-                        : "✓ Listo"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { onCerrar(); onEditarTx(tx); }}
-                      className="btn btn-secondary btn-sm"
-                      style={{ padding: "3px 7px", fontSize: "0.75rem" }}
-                      title="Editar"
-                    >
-                      ✏️
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleEliminar(tx.id)}
-                      className="btn btn-danger btn-sm"
-                      style={{ padding: "3px 7px", fontSize: "0.75rem" }}
-                      title="Enviar a papelera"
-                    >
-                      <AppIcon name="papelera" size={13} />
-                    </button>
+                      {esTextoLargo && badgeHoy}
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "7px",
+                          marginTop: esTextoLargo ? "auto" : 0,
+                        }}
+                      >
+                        {tx.monto > 0 && (
+                          <span
+                            className={`tabular-nums ${
+                              tx.tipo === "ingreso" ? "amt-in" : "amt-out"
+                            } ${maskClass}`}
+                            style={{ fontWeight: 700, fontSize: "0.88rem" }}
+                          >
+                            {mostrarMontoMoneda(
+                              tx.monto_fmt,
+                              modoPrivacidad,
+                              moneda,
+                              tx.tipo === "ingreso" ? "+" : "-"
+                            )}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          disabled={confirmandoId === tx.id}
+                          onClick={() => void handleMarcarPagado(tx)}
+                          className="btn btn-primary btn-sm"
+                          style={{ padding: "3px 9px", fontSize: "0.75rem" }}
+                        >
+                          {confirmandoId === tx.id
+                            ? "..."
+                            : tx.monto > 0
+                            ? "✓ Pagado"
+                            : "✓ Listo"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onCerrar();
+                            onEditarTx(tx);
+                          }}
+                          className="btn btn-secondary btn-sm"
+                          style={{ padding: "3px 7px", fontSize: "0.75rem" }}
+                          title="Editar"
+                        >
+                          ✏️
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleEliminar(tx.id)}
+                          className="btn btn-danger btn-sm"
+                          style={{ padding: "3px 7px", fontSize: "0.75rem" }}
+                          title="Enviar a papelera"
+                        >
+                          <AppIcon name="papelera" size={13} />
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                </div>
                 );
               })
             ) : (
