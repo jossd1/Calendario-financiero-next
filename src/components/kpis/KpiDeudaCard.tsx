@@ -64,8 +64,8 @@ export default function KpiDeudaCard({
 
       {!metaActiva ? (
         <>
-          <strong className="kpi-value" style={{ color: "#a855f7" }}>0%</strong>
-          <span className="kpi-meta">Pulsa el icono para agregar una deuda</span>
+          <div className="kpi-meta-pct">0.0%</div>
+          <div className="kpi-meta-sub">Pulsa el icono para agregar una deuda</div>
         </>
       ) : listaParaPagar ? (
         <>
@@ -114,12 +114,12 @@ export default function KpiDeudaCard({
         </>
       ) : (
         <>
-          <strong className="kpi-value" style={{ color: "#a855f7" }}>{pctMeta}%</strong>
-          <span className={`kpi-meta tabular-nums ${maskClass}`}>
-            {metaActiva.nombre} · {mostrarMontoMoneda(formatoMoneda(progresoMeta, moneda), modoPrivacidad, moneda)} de {mostrarMontoMoneda(formatoMoneda(metaActiva.monto_objetivo, moneda), modoPrivacidad, moneda)}
-          </span>
+        <div className="kpi-meta-pct">{pctMeta.toFixed(1)}%</div>
+            <div className={`kpi-meta-sub ${maskClass}`}>
+                {metaActiva.nombre} · {mostrarMontoMoneda(formatoMoneda(progresoMeta, moneda), modoPrivacidad, moneda)} de {mostrarMontoMoneda(formatoMoneda(metaActiva.monto_objetivo, moneda), modoPrivacidad, moneda)}
+            </div>
         </>
-      )}
+    )}
     </article>
   );
 }

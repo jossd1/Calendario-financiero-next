@@ -263,4 +263,31 @@
     font-weight: 600;
     color: color-mix(in srgb, var(--kpi-cat-color, var(--range-end-color)) 100%, #000000);
   }
+
+  .kpi-meta-card {
+    --meta-accent: #a855f7;
+    position: relative;
+    overflow: hidden;
+    justify-content: space-between;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  .kpi-meta-card .kpi-meta-pct {
+    margin-top: 12px;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #a855f7;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+
+  .kpi-meta-card .kpi-meta-sub {
+    margin-top: 10px;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 0.8rem;
+    color: #5f768d;
+    font-variant-numeric: tabular-nums;
+  }
 }
