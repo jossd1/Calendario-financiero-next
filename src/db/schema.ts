@@ -123,3 +123,27 @@ export const ajustesApp = pgTable("ajustes_app", {
   textos_json: jsonb("textos_json").$type<TextosUI>().notNull(),
   actualizado_en: timestamp("actualizado_en").defaultNow(),
 });
+
+export const metasDeudas = pgTable(
+  "metas_deudas",
+  {
+    id: serial("id").primaryKey(),
+    perfil_id: integer("perfil_id")
+      .notNull()
+      .references(() => perfiles.id, { onDelete: "cascade" }),
+    tipo: varchar("tipo", { length: 10 }).notNull().default("meta"),
+    nombre: varchar("nombre", { length: 100 }).notNull(),
+    monto_objetivo: numeric("monto_objetivo", { precision: 12, scale: 2 }).notNull(),
+    monto_abonado: numeric("monto_abonado", { precision: 12, scale: 2 }).notNull().default("0"),
+    fecha_limite: date("fecha_limite", { mode: "string" }),
+    pagada: boolean("pagada").notNull().default(false),
+    orden: integer("orden").notNull().default(0),
+    creado_en: timestamp("creado_en").defaultNow(),
+  },
+  (table) => [
+    index("idx_metas_perfil").on(table.perfil_id, table.orden),
+    check("metas_tipo_check", sql`${table.tipo} IN ('meta', 'deuda')`),
+    check("metas_obj_check", sql`${table.monto_objetivo} > 0`),
+    check("metas_abono_check", sql`${table.monto_abonado} >= 0`),
+  ]
+);

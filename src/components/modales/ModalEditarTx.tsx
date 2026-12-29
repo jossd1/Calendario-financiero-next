@@ -163,16 +163,6 @@ export default function ModalEditarTx({
           </div>
 
           <form onSubmit={handleSubmit} className="form-stack">
-            <div className="type-toggle-unified">
-              <label className="type-radio">
-                <input type="radio" name="edit_tipo" value="ingreso" checked={tipo === "ingreso"} onChange={() => setTipo("ingreso")} />
-                <span>Ingreso (+)</span>
-              </label>
-              <label className="type-radio">
-                <input type="radio" name="edit_tipo" value="egreso" checked={tipo === "egreso"} onChange={() => setTipo("egreso")} />
-                <span>Egreso (-)</span>
-              </label>
-            </div>
 
             <div className="form-row-2col">
               <div className="form-field">

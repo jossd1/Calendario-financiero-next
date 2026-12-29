@@ -82,7 +82,7 @@
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
     gap: 18px;
-    align-items: start;
+    align-items: stretch;
     scroll-margin-top: 78px;
   }
 
@@ -90,6 +90,30 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
+  }
+
+  @media (min-width: 960px) {
+    .sidebar-stack {
+      height: 0;
+      min-height: 100%;
+    }
+  }
+
+  .day-movements-card {
+    padding: 16px 18px;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .day-movements-scroll {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
   }
 
   .panel {
@@ -215,17 +239,6 @@
     transform: translateY(-1px);
   }
 
-  .day-movements-card {
-    padding: 16px 18px;
-  }
-
-  .day-movements-scroll {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    max-height: 250px;
-    overflow-y: auto;
-  }
 
   .day-movement-row {
     display: flex;
@@ -250,8 +263,6 @@
     border-color: rgba(16, 185, 129, 0.32);
     box-shadow: 0 0 8px rgba(16, 185, 129, 0.12);
   }
-  .day-movements-scroll.is-expanded { max-height: 440px; }
-  .day-movements-scroll.is-full-sidebar { max-height: 620px; }
 
   @keyframes fadeGlowCreated {
     0%, 75% {
@@ -358,5 +369,50 @@
   @keyframes successBurst {
     0% { opacity: 1; transform: translateY(0) rotate(0deg); }
     100% { opacity: 0; transform: translateY(115px) rotate(220deg); }
+  }
+
+  .floating-analysis-btn {
+    position: fixed;
+    left: 16px;
+    top: 84px;
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    border: 1px solid var(--border-hairline);
+    background-color: rgba(13, 19, 34, 0.88);
+    backdrop-filter: blur(12px);
+    color: var(--text-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 35;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+  }
+  .floating-analysis-btn:hover {
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+    transform: translateY(-1px);
+  }
+  .floating-analysis-btn.is-active {
+    border-color: rgba(56, 189, 248, 0.55);
+    background-color: rgba(56, 189, 248, 0.16);
+    color: var(--neutral-color);
+  }
+  .is-zen-mode .floating-analysis-btn {
+    display: none;
+  }
+
+  .hourglass-trampoline {
+    display: inline-block;
+    animation: trampolineHop 1.5s cubic-bezier(0.28, 0.84, 0.42, 1) infinite;
+    transform-origin: bottom center;
+  }
+  @keyframes trampolineHop {
+    0%, 60%, 100% { transform: translateY(0) scale(1, 1); }
+    15% { transform: translateY(2px) scale(1.12, 0.88); }
+    35% { transform: translateY(-6px) scale(0.94, 1.08); }
+    50% { transform: translateY(1px) scale(1.06, 0.94); }
   }
 }

@@ -7,6 +7,7 @@ import EditableText from "@/components/EditableText";
 import VerMesFeed from "@/components/calendario/VerMesFeed";
 import { MESES_ES } from "@/lib/format";
 import { mostrarMontoMoneda, obtenerMonedaInfo } from "@/lib/monedas";
+import { useScrollFondoDashboard } from "@/hooks/useScrollFondoDashboard";
 import type { CategoriaDTO, BilleteraDTO, TextosUI, TransaccionDTO } from "@/types";
 
 interface TablaTransaccionesProps {
@@ -75,6 +76,8 @@ export default function TablaTransacciones({
   const mesNum = Number(filtroMes);
   const nombreMesActivo =
     esModoVerMes && Number.isInteger(mesNum) ? MESES_ES[mesNum] ?? "" : "";
+
+  const scrollDesbloqueado = useScrollFondoDashboard();
 
   const opcionesMes: CustomSelectOption[] = [
     { value: "todos", label: "Buscar Mes (Periodo activo)" },
@@ -202,17 +205,17 @@ export default function TablaTransacciones({
       ) : (
         <div
           id="tablaScrollContainer"
+          style={{ overflowY: sinLimiteHistorial ? "visible" : scrollDesbloqueado ? "auto" : "hidden" }}
           className={`hist-table-wrap ${sinLimiteHistorial ? "is-unlimited" : ""}`}
           >
         <table className="tx-table tx-table-modern">
             <thead>
               <tr>
                 <th style={{ width: "160px" }}>Fecha / Hora</th>
-                <th>Tipo</th>
+                <th>Monto ({simbolo})</th>
                 <th>Categoría</th>
                 {tieneBilleteras && <th>Billetera</th>}
                 <th>Descripción</th>
-                <th className="num">Monto ({simbolo})</th>
                 <th className="num">Acciones</th>
               </tr>
             </thead>
@@ -229,10 +232,18 @@ export default function TablaTransacciones({
                           {tx.hora_fmt}
                         </span>
                       </td>
-                      <td>
-                        <span className={`hist-type-pill ${tx.tipo === "ingreso" ? "is-in" : "is-out"}`}>
-                          {tx.tipo === "ingreso" ? "Ingreso" : "Egreso"}
-                        </span>
+                      <td
+                        className={`tabular-nums ${tx.tipo === "ingreso" ? "amt-in" : "amt-out"} ${
+                          modoPrivacidad ? "privacy-dots" : ""
+                        }`}
+                        style={{ fontWeight: 600 }}
+                      >
+                        {mostrarMontoMoneda(
+                          tx.monto_fmt,
+                          modoPrivacidad,
+                          moneda,
+                          tx.tipo === "ingreso" ? "+" : "-"
+                        )}
                       </td>
                       <td>
                         <span style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
@@ -260,19 +271,6 @@ export default function TablaTransacciones({
                         </td>
                       )}
                       <td style={{ color: "var(--text-secondary)" }}>{tx.descripcion || "—"}</td>
-                      <td
-                        className={`num tabular-nums ${tx.tipo === "ingreso" ? "amt-in" : "amt-out"} ${
-                          modoPrivacidad ? "privacy-dots" : ""
-                        }`}
-                        style={{ fontWeight: 600 }}
-                      >
-                        {mostrarMontoMoneda(
-                          tx.monto_fmt,
-                          modoPrivacidad,
-                          moneda,
-                          tx.tipo === "ingreso" ? "+" : "-"
-                        )}
-                      </td>
                       <td className="num">
                         <div className="row-actions">
                           {esPendiente && onMarcarPagado && (
@@ -310,7 +308,7 @@ export default function TablaTransacciones({
                 })
               ) : (
                 <tr>
-                  <td colSpan={tieneBilleteras ? 7 : 6}>
+                  <td colSpan={tieneBilleteras ? 6 : 5}>
                     <div className="empty-state">No hay transacciones registradas en este periodo.</div>
                   </td>
                 </tr>

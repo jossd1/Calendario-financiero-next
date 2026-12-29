@@ -186,6 +186,8 @@ export interface DashboardEstadoDTO {
   perfiles: PerfilDTO[];
   perfil_actual: PerfilDTO;
   billeteras: BilleteraDTO[];
+  balance_neto_general?: number;
+  metas_deudas?: MetaDeudaDTO[];
   billetera_activa_id: number | null;
   vista: VistaCalendario;
   fecha_ref: string;
@@ -227,3 +229,15 @@ export interface FlashMensaje {
 }
 
 export * from "@/types/general";
+
+export interface MetaDeudaDTO {
+  id: number;
+  perfil_id: number;
+  tipo: "meta" | "deuda";
+  nombre: string;
+  monto_objetivo: number;
+  monto_abonado: number;
+  fecha_limite: string | null;
+  pagada: boolean;
+  orden: number;
+}

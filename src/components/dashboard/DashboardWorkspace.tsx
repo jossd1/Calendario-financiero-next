@@ -24,6 +24,7 @@ interface DashboardWorkspaceProps {
   rangoHasta: string | null;
   billeteraRegistroId: number | null;
   modoSimpleForm: boolean;
+  vistaAnalisis?: boolean;
   focusPing: number;
   teclaPendiente: { key: string; id: number } | null;
   ultimosCreadosIds: number[];
@@ -34,6 +35,8 @@ interface DashboardWorkspaceProps {
   historialMes: string;
   historialAnio: string;
   editModeTextos: boolean;
+  onAbrirMetas?: () => void;
+  onPagarMeta?: (meta: import("@/types").MetaDeudaDTO) => Promise<void>;
   onMarcarPagado?: (tx: TransaccionDTO) => Promise<void>;
   onEstablecerBilleteraDefecto: (bil: import("@/types").BilleteraDTO) => void;
   onEstablecerCategoriaDefecto: (cat: import("@/types").CategoriaDTO) => Promise<void>;
@@ -88,22 +91,29 @@ export default function DashboardWorkspace(p: DashboardWorkspaceProps) {
     <main className="page-container">
       {!modoEnfoque && (
         <>
-          <WorkspaceToolbar
-            vista={estado.vista}
-            tituloPeriodo={estado.titulo_periodo}
-            fechaAnterior={estado.fecha_anterior}
-            fechaSiguiente={estado.fecha_siguiente}
-            kpiModoGeneral={kpiModoGeneral}
-            vistaSemanalActiva={estado.ajustes.vistaSemanal}
-            onCambiarVista={p.onCambiarVista}
-            onToggleKpiModoGeneral={p.onToggleKpiModoGeneral}
-            onNavegarPeriodo={p.onNavegarPeriodo}
-            onIrHoy={p.onIrHoy}
-            etiquetaContextoGeneral={etiquetaContextoGeneral}
-          />
+          {!p.vistaAnalisis && (
+            <WorkspaceToolbar
+              vista={estado.vista}
+              tituloPeriodo={estado.titulo_periodo}
+              fechaAnterior={estado.fecha_anterior}
+              fechaSiguiente={estado.fecha_siguiente}
+              kpiModoGeneral={kpiModoGeneral}
+              vistaSemanalActiva={estado.ajustes.vistaSemanal}
+              onCambiarVista={p.onCambiarVista}
+              onToggleKpiModoGeneral={p.onToggleKpiModoGeneral}
+              onNavegarPeriodo={p.onNavegarPeriodo}
+              onIrHoy={p.onIrHoy}
+              etiquetaContextoGeneral={etiquetaContextoGeneral}
+            />
+          )}
           <KpiResumen
             tituloPeriodo={kpiModoGeneral && estado.kpi_general ? "Histórico General" : estado.titulo_periodo}
             moneda={moneda}
+            esMesActual={estado.vista === "mensual" && estado.fecha_ref.slice(0, 7) === estado.hoy_iso.slice(0, 7)}
+            balanceNetoGeneral={estado.balance_neto_general ?? estado.balance_neto}
+            metasDeudas={estado.metas_deudas ?? []}
+            onAbrirMetas={p.onAbrirMetas}
+            onPagarMeta={p.onPagarMeta}
             totalIngresos={kpiModoGeneral && estado.kpi_general ? estado.kpi_general.total_ingresos : estado.total_ingresos}
             totalEgresos={kpiModoGeneral && estado.kpi_general ? estado.kpi_general.total_egresos : estado.total_egresos}
             balanceNeto={kpiModoGeneral && estado.kpi_general ? estado.kpi_general.balance_neto : estado.balance_neto}
@@ -122,127 +132,128 @@ export default function DashboardWorkspace(p: DashboardWorkspaceProps) {
         </>
       )}
 
-      {estado.vista === "general" && estado.datos_general ? (
-        <VistaGeneral
-          datos={estado.datos_general}
-          ajustes={estado.ajustes}
+      {p.vistaAnalisis && !modoEnfoque ? (
+        <PanelAnalisis
+          analisis={estado.analisis}
+          moneda={moneda}
+          categorias={estado.categorias}
+          modoAnalisis={p.modoAnalisis}
+          mostrarComparativa={estado.ajustes.analisisMostrarComparativa}
+          manualDesde={p.manualDesde}
+          manualHasta={p.manualHasta}
+          manualTipo={p.manualTipo}
+          modoPrivacidad={estado.ajustes.modoPrivacidad}
+          paletaSobria={estado.ajustes.paletaSobria}
           textos={estado.textos}
           editModeTextos={p.editModeTextos}
           onGuardarTexto={p.onGuardarTexto}
-          onToggleConsolidado={p.onToggleConsolidado}
+          onCambiarModoAnalisis={p.onCambiarModoAnalisis}
+          onAplicarManual={p.onAplicarManual}
+          onResetearAutomatico={p.onResetearAutomatico}
         />
       ) : (
-        <section className="main-grid" id="calendario">
-          <CalendarioPanel
-            vista={estado.vista}
-            fechaRef={estado.fecha_ref}
-            tituloPeriodo={estado.titulo_periodo}
-            moneda={moneda}
-            onIrHoy={p.onIrHoy}
-            diaSeleccionado={p.diaSeleccionado}
-            modoClick={p.modoClick}
-            modoEnfoque={modoEnfoque}
-            notchLeft={p.notchLeft}
-            panelRef={p.calPanelRef}
-            rangoDesde={p.rangoDesde}
-            rangoHasta={p.rangoHasta}
-            onMarcarPagado={p.onMarcarPagado}
-            semanasCalendario={estado.semanas_calendario}
-            diasSemanaVista={estado.dias_semana_vista}
-            mesesAnual={estado.meses_anual}
-            transaccionesDia={estado.transacciones_dia}
-            categorias={estado.categorias}
-            alertaTopeDiario={estado.ajustes.alertaTopeDiario}
-            modoPrivacidad={estado.ajustes.modoPrivacidad}
-            textos={estado.textos}
-            editModeTextos={p.editModeTextos}
-            fechaAnterior={estado.fecha_anterior}
-            fechaSiguiente={estado.fecha_siguiente}
-            onNavegarPeriodo={p.onNavegarPeriodo}
-            onGuardarTexto={p.onGuardarTexto}
-            onCambiarModoClick={p.onCambiarModoClick}
-            onAbrirBuscadorMagico={p.onAbrirBuscador}
-            onClicDia={p.onClicDia}
-            onClicMesAnual={p.onClicMesAnual}
-            onVolverAlMes={p.onVolverAlMes}
-            onEditarTx={p.onEditarTx}
-            onEliminarTx={p.onEliminarTx}
-          />
-
-          <div className="sidebar-stack">
-            <FormularioRegistro
-              moneda={moneda}
-              billeteras={estado.billeteras}
-              billeteraId={p.billeteraRegistroId}
-              enVistaTodos={enVistaTodos}
-              categoriasEgreso={estado.categorias_egreso}
-              categoriasIngreso={estado.categorias_ingreso}
-              categoriaPredeterminada={
-                estado.ajustes.categoriasPredeterminadasPorPerfil?.[estado.perfil_actual.id] ??
-                estado.ajustes.categoriaPredeterminada
-              }
-              onEstablecerBilleteraDefecto={p.onEstablecerBilleteraDefecto}
-              onEstablecerCategoriaDefecto={p.onEstablecerCategoriaDefecto}
-              barraPreviewRegistro={estado.ajustes.barraPreviewRegistro}
-              limitarAnios={estado.ajustes.limitarAniosCalendario}
-              fechaSeleccionada={p.diaSeleccionado}
-              hoyIso={estado.hoy_iso}
-              animacionDescripcion={estado.ajustes.animacionDescripcionAtajo}
-              focusPing={p.focusPing}
-              teclaPendiente={p.teclaPendiente}
+        <>
+          {estado.vista === "general" && estado.datos_general ? (
+            <VistaGeneral
+              datos={estado.datos_general}
+              ajustes={estado.ajustes}
               textos={estado.textos}
               editModeTextos={p.editModeTextos}
-              onConsumirTeclaPendiente={p.onConsumirTeclaPendiente}
               onGuardarTexto={p.onGuardarTexto}
-              onCambiarFechaSeleccionada={p.onCambiarFechaSeleccionada}
-              onMoverDiaFlecha={p.onMoverDiaFlecha}
-              onRotarBilletera={p.onRotarBilletera}
-              onModoSimpleChange={p.onModoSimpleChange}
-              onRegistrarExito={p.onRegistrarExito}
-              onNotificar={p.onNotificar}
-              onToastSutil={p.onToastSutil}
+              onToggleConsolidado={p.onToggleConsolidado}
             />
-
-            {estado.ajustes.mostrarMovimientosDia && (
-              <MovimientosDiaCard
-                fechaDia={p.diaSeleccionado}
-                ultimosCreadosIds={p.ultimosCreadosIds}
-                movimientosPeriodo={estado.movimientos_periodo}
-                categorias={estado.categorias}
+          ) : (
+            <section className="main-grid" id="calendario">
+              <CalendarioPanel
+                vista={estado.vista}
+                fechaRef={estado.fecha_ref}
+                tituloPeriodo={estado.titulo_periodo}
                 moneda={moneda}
+                onIrHoy={p.onIrHoy}
+                diaSeleccionado={p.diaSeleccionado}
+                modoClick={p.modoClick}
+                modoEnfoque={modoEnfoque}
+                notchLeft={p.notchLeft}
+                panelRef={p.calPanelRef}
+                rangoDesde={p.rangoDesde}
+                rangoHasta={p.rangoHasta}
                 onMarcarPagado={p.onMarcarPagado}
-                alturaCompleta={false}
-                expandido={p.modoSimpleForm}
+                semanasCalendario={estado.semanas_calendario}
+                diasSemanaVista={estado.dias_semana_vista}
+                mesesAnual={estado.meses_anual}
+                transaccionesDia={estado.transacciones_dia}
+                categorias={estado.categorias}
+                alertaTopeDiario={estado.ajustes.alertaTopeDiario}
                 modoPrivacidad={estado.ajustes.modoPrivacidad}
+                textos={estado.textos}
+                editModeTextos={p.editModeTextos}
+                fechaAnterior={estado.fecha_anterior}
+                fechaSiguiente={estado.fecha_siguiente}
+                onNavegarPeriodo={p.onNavegarPeriodo}
+                onGuardarTexto={p.onGuardarTexto}
+                onCambiarModoClick={p.onCambiarModoClick}
+                onAbrirBuscadorMagico={p.onAbrirBuscador}
+                onClicDia={p.onClicDia}
+                onClicMesAnual={p.onClicMesAnual}
+                onVolverAlMes={p.onVolverAlMes}
                 onEditarTx={p.onEditarTx}
                 onEliminarTx={p.onEliminarTx}
               />
-            )}
-          </div>
-        </section>
-      )}
 
-      {!modoEnfoque && (
-        <>
-          <PanelAnalisis
-            analisis={estado.analisis}
-            moneda={moneda}
-            categorias={estado.categorias}
-            modoAnalisis={p.modoAnalisis}
-            mostrarComparativa={estado.ajustes.analisisMostrarComparativa}
-            manualDesde={p.manualDesde}
-            manualHasta={p.manualHasta}
-            manualTipo={p.manualTipo}
-            modoPrivacidad={estado.ajustes.modoPrivacidad}
-            paletaSobria={estado.ajustes.paletaSobria}
-            textos={estado.textos}
-            editModeTextos={p.editModeTextos}
-            onGuardarTexto={p.onGuardarTexto}
-            onCambiarModoAnalisis={p.onCambiarModoAnalisis}
-            onAplicarManual={p.onAplicarManual}
-            onResetearAutomatico={p.onResetearAutomatico}
-          />
-          {estado.ajustes.presupuestosActivos && (
+              <div className="sidebar-stack">
+                <FormularioRegistro
+                  moneda={moneda}
+                  billeteras={estado.billeteras}
+                  billeteraId={p.billeteraRegistroId}
+                  enVistaTodos={enVistaTodos}
+                  categoriasEgreso={estado.categorias_egreso}
+                  categoriasIngreso={estado.categorias_ingreso}
+                  categoriaPredeterminada={
+                    estado.ajustes.categoriasPredeterminadasPorPerfil?.[estado.perfil_actual.id] ??
+                    estado.ajustes.categoriaPredeterminada
+                  }
+                  onEstablecerBilleteraDefecto={p.onEstablecerBilleteraDefecto}
+                  onEstablecerCategoriaDefecto={p.onEstablecerCategoriaDefecto}
+                  barraPreviewRegistro={estado.ajustes.barraPreviewRegistro}
+                  limitarAnios={estado.ajustes.limitarAniosCalendario}
+                  fechaSeleccionada={p.diaSeleccionado}
+                  hoyIso={estado.hoy_iso}
+                  animacionDescripcion={estado.ajustes.animacionDescripcionAtajo}
+                  focusPing={p.focusPing}
+                  teclaPendiente={p.teclaPendiente}
+                  textos={estado.textos}
+                  editModeTextos={p.editModeTextos}
+                  onConsumirTeclaPendiente={p.onConsumirTeclaPendiente}
+                  onGuardarTexto={p.onGuardarTexto}
+                  onCambiarFechaSeleccionada={p.onCambiarFechaSeleccionada}
+                  onMoverDiaFlecha={p.onMoverDiaFlecha}
+                  onRotarBilletera={p.onRotarBilletera}
+                  onModoSimpleChange={p.onModoSimpleChange}
+                  onRegistrarExito={p.onRegistrarExito}
+                  onNotificar={p.onNotificar}
+                  onToastSutil={p.onToastSutil}
+                />
+
+                {estado.ajustes.mostrarMovimientosDia && (
+                  <MovimientosDiaCard
+                    fechaDia={p.diaSeleccionado}
+                    ultimosCreadosIds={p.ultimosCreadosIds}
+                    movimientosPeriodo={estado.movimientos_periodo}
+                    categorias={estado.categorias}
+                    moneda={moneda}
+                    onMarcarPagado={p.onMarcarPagado}
+                    alturaCompleta={false}
+                    expandido={p.modoSimpleForm}
+                    modoPrivacidad={estado.ajustes.modoPrivacidad}
+                    onEditarTx={p.onEditarTx}
+                    onEliminarTx={p.onEliminarTx}
+                  />
+                )}
+              </div>
+            </section>
+          )}
+
+          {!modoEnfoque && estado.ajustes.presupuestosActivos && (
             <PanelPresupuestos
               presupuestos={estado.presupuestos}
               categoriasEgreso={estado.categorias_egreso}
@@ -254,7 +265,8 @@ export default function DashboardWorkspace(p: DashboardWorkspaceProps) {
               onNotificar={p.onNotificar}
             />
           )}
-          {estado.vista !== "general" && (
+
+          {!modoEnfoque && estado.vista !== "general" && (
             <TablaTransacciones
               initialItems={estado.transacciones_historial}
               tituloPeriodo={estado.titulo_periodo}

@@ -96,7 +96,7 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -109,7 +109,23 @@ export async function DELETE(
       );
     }
 
+    const permanente = request.nextUrl.searchParams.get("permanente") === "1";
     const { perfilActual } = await obtenerPerfilActivo();
+
+    if (permanente) {
+      await db
+        .delete(transacciones)
+        .where(
+          and(
+            eq(transacciones.id, txId),
+            eq(transacciones.perfil_id, perfilActual.id)
+          )
+        );
+      return NextResponse.json({
+        ok: true,
+        mensaje: "Recordatorio completado.",
+      });
+    }
 
     await db
       .update(transacciones)

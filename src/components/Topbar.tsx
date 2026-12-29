@@ -13,6 +13,7 @@ interface TopbarProps {
   billeteraActivaId: number | null;
   modoCombo: "perfiles" | "billeteras";
   modalPerfilesAbierto: boolean;
+  hayPendientesHoy?: boolean;
   cantidadPapelera: number;
   cantidadPendientes: number;
   programadosActivos: boolean;
@@ -49,6 +50,7 @@ export default function Topbar({
   billeteras,
   billeteraActivaId,
   modoCombo,
+  hayPendientesHoy,
   modalPerfilesAbierto,
   cantidadPapelera,
   cantidadPendientes,
@@ -118,8 +120,8 @@ export default function Topbar({
             <img
               src="/img/LOGO.svg"
               alt="Logo Calendario Financiero"
-              width={24}
-              height={24}
+              width={28}
+              height={28}
               className="brand-logo-outside"
             />
             <EditableText clave="brandTitle" textos={textos} />{" "}
@@ -190,12 +192,17 @@ export default function Topbar({
             title={cantidadPapelera > 0 ? `Papelera (${cantidadPapelera})` : "Papelera vacía"}
             aria-label="Abrir papelera"
           >
-            <AppIcon name="papelera" size={16} />
+            <AppIcon name="papelera" size={18} />
           </button>
 
           {programadosActivos && (
             <button type="button" className="btn btn-secondary btn-topbar-tool btn-topbar-icon topbar-badge-btn" onClick={onAbrirProgramados} title="Pagos Pendientes y Programados">
-              <span style={{ fontSize: "1.02rem", lineHeight: 1 }}>⏳</span>
+              <span
+                className={hayPendientesHoy ? "hourglass-trampoline" : undefined}
+                style={{ fontSize: "1.02rem", lineHeight: 1 }}
+              >
+                ⏳
+              </span>
               {cantidadPendientes > 0 && <span className="topbar-notif-badge">{cantidadPendientes > 99 ? "99+" : cantidadPendientes}</span>}
             </button>
           )}

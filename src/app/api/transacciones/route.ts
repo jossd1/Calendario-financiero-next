@@ -109,13 +109,16 @@ export async function POST(request: NextRequest) {
         ? rawBilId
         : null;
 
+    const montoInvalido =
+      !Number.isFinite(montoNum) ||
+      montoNum > 999999.99 ||
+      (estado === "pagado" ? montoNum <= 0 : montoNum < 0);
+
     if (
       (tipo !== "ingreso" && tipo !== "egreso") ||
       !categoria ||
       !esFechaISOValida(fechaStr) ||
-      !Number.isFinite(montoNum) ||
-      montoNum <= 0 ||
-      montoNum > 999999.99
+      montoInvalido
     ) {
       return NextResponse.json(
         {

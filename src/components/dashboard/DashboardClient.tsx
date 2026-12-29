@@ -28,11 +28,13 @@ export default function DashboardClient({ initialEstado }: { initialEstado: Dash
   const [modalProgramadosAbierto, setModalProgramadosAbierto] = useState(false);
   const [modalAjustesAbierto, setModalAjustesAbierto] = useState(false);
   const [modalBuscadorAbierto, setModalBuscadorAbierto] = useState(false);
+  const [modalMetasAbierto, setModalMetasAbierto] = useState(false);
   const [txEditando, setTxEditando] = useState<TransaccionDTO | null>(null);
   const [modoCombo, setModoCombo] = useState<"perfiles" | "billeteras">("perfiles");
   const [modoSimpleForm, setModoSimpleForm] = useState(true);
   const [ultimosCreadosIds, setUltimosCreadosIds] = useState<number[]>([]);
   const [kpiModoGeneral, setKpiModoGeneral] = useState(false);
+  const [vistaAnalisis, setVistaAnalisis] = useState(false);
   const [teclaPendiente, setTeclaPendiente] = useState<{ key: string; id: number } | null>(null);
 
   const consumirTeclaPendiente = useCallback(() => setTeclaPendiente(null), []);
@@ -122,6 +124,7 @@ export default function DashboardClient({ initialEstado }: { initialEstado: Dash
   const algunModalAbierto =
     modalCategoriasAbierto || modalPerfilesAbierto || modalPapeleraAbierto ||
     modalProgramadosAbierto || modalAjustesAbierto || modalBuscadorAbierto ||
+    modalMetasAbierto ||
     Boolean(txEditando);
 
   const zen = useModoEnfoque({
@@ -192,8 +195,9 @@ export default function DashboardClient({ initialEstado }: { initialEstado: Dash
         billeteras={estado.billeteras} billeteraActivaId={estado.billetera_activa_id}
         modoCombo={modoCombo} modoEnfoque={zen.modoEnfoque} zenBtnRef={zen.zenBtnRef}
         vistaActual={estado.vista} vistaSemanalActiva={estado.ajustes.vistaSemanal}
-        onCambiarVista={(v) => void ds.refrescarEstado({ vista: v })}
+        onCambiarVista={(v) => { setVistaAnalisis(false); void ds.refrescarEstado({ vista: v }); }}
         modalPerfilesAbierto={modalPerfilesAbierto}
+        hayPendientesHoy={estado.pendientes_programados.some((tx) => tx.fecha_iso <= estado.hoy_iso)}
         cantidadPapelera={estado.papelera.length} cantidadPendientes={estado.pendientes_programados.length}
         programadosActivos={estado.ajustes.programadosActivos} modoPrivacidad={estado.ajustes.modoPrivacidad}
         paletaSobria={estado.ajustes.paletaSobria} mostrarBotonPaletaTopbar={estado.ajustes.mostrarBotonPaletaTopbar}
@@ -223,10 +227,23 @@ export default function DashboardClient({ initialEstado }: { initialEstado: Dash
         onAbrirPapelera={() => setModalPapeleraAbierto(true)}
         onAbrirProgramados={() => setModalProgramadosAbierto(true)}
         onAbrirAjustes={() => setModalAjustesAbierto(true)}
-        onResetInicio={() => void actions.handleResetInicio()}
+        onResetInicio={() => { setVistaAnalisis(false); void actions.handleResetInicio(); }}
         onToggleModoEnfoque={zen.toggleModoEnfoque}
       />
-
+      {!zen.modoEnfoque && (
+        <button
+          type="button"
+          onClick={() => setVistaAnalisis((v) => !v)}
+          className={`floating-analysis-btn ${vistaAnalisis ? "is-active" : ""}`}
+          title={vistaAnalisis ? "Volver al Calendario" : "Análisis y Gráficos Financieros"}
+          aria-label="Alternar Análisis y Gráficos Financieros"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 3v18h18" />
+            <path d="M7 14l4-4 4 3 5-6" />
+          </svg>
+        </button>
+      )}
       <FlashFloatingStack flashes={ds.flashes} onCerrar={ds.cerrarFlash} />
 
       <DashboardWorkspace
@@ -240,7 +257,8 @@ export default function DashboardClient({ initialEstado }: { initialEstado: Dash
         modoAnalisis={ds.modoAnalisis} manualDesde={ds.manualDesde} manualHasta={ds.manualHasta} manualTipo={ds.manualTipo}
         historialMes={ds.historialMes} historialAnio={ds.historialAnio}
         editModeTextos={false} onGuardarTexto={noopTexto}
-        onCambiarVista={(v) => void ds.refrescarEstado({ vista: v })}
+        vistaAnalisis={vistaAnalisis}
+        onCambiarVista={(v) => { setVistaAnalisis(false); void ds.refrescarEstado({ vista: v }); }}
         onToggleKpiModoGeneral={() => setKpiModoGeneral((v) => !v)}
         onEstablecerBilleteraDefecto={(bil) => {
           window.localStorage.setItem(`cf_bil_defecto_${estado.perfil_actual.id}`, String(bil.id));
@@ -299,6 +317,20 @@ export default function DashboardClient({ initialEstado }: { initialEstado: Dash
         onResetearAutomatico={async () => { ds.setPrimerToque(null); ds.setModoAnalisis("auto"); ds.setRangoDesde(null); ds.setRangoHasta(null); await ds.refrescarEstado({ analisisModo: "auto" }); }}
         onRefrescarPresupuestos={async () => { await ds.refrescarEstado(); }}
         onCambiarFiltrosHistorial={ds.handleCambiarFiltrosHistorial}
+        onAbrirMetas={() => setModalMetasAbierto(true)}
+        onPagarMeta={async (meta) => {
+          const res = await fetch(`/api/metas/${meta.id}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ accion: "pagar" }),
+          });
+          const data = await res.json();
+          if (data.ok) {
+            ds.notificar("success", data.mensaje ?? "Meta/deuda completada.");
+          } else {
+            ds.notificar("error", data.error ?? "No se pudo completar.");
+          }
+        }}
       />
 
       <ToastContainer toasts={ds.bottomToasts} />
@@ -309,6 +341,8 @@ export default function DashboardClient({ initialEstado }: { initialEstado: Dash
         modalAjustesAbierto={modalAjustesAbierto} modalBuscadorAbierto={modalBuscadorAbierto}
         txEditando={txEditando} modoComboModal={modoCombo} editModeTextos={false}
         onCerrarCategorias={() => setModalCategoriasAbierto(false)}
+        modalMetasAbierto={modalMetasAbierto}
+        onCerrarMetas={() => setModalMetasAbierto(false)}
         onCerrarPerfiles={(modoFinal) => { setModalPerfilesAbierto(false); setModoCombo(modoFinal === "billeteras" && estado.billeteras.length > 0 ? "billeteras" : "perfiles"); }}
         onCerrarPapelera={() => setModalPapeleraAbierto(false)} onCerrarProgramados={() => setModalProgramadosAbierto(false)}
         onCerrarAjustes={() => setModalAjustesAbierto(false)} onCerrarBuscador={() => setModalBuscadorAbierto(false)}

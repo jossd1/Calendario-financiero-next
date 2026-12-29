@@ -1,13 +1,19 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import EditableText from "@/components/EditableText";
 import {
   formatoMoneda,
   formatoMonedaCompacto,
   mostrarMontoMoneda,
 } from "@/lib/monedas";
-import type { ComparativaKpiDTO, VistaCalendario, TextosUI, TopEgresoKpiDTO } from "@/types";
+import type {
+  ComparativaKpiDTO,
+  MetaDeudaDTO,
+  TextosUI,
+  TopEgresoKpiDTO,
+  VistaCalendario,
+} from "@/types";
 
 interface KpiResumenProps {
   tituloPeriodo: string;
@@ -23,9 +29,14 @@ interface KpiResumenProps {
   textos: TextosUI;
   resplandorActivo?: boolean;
   kpiModoGeneral?: boolean;
-  editModeTextos: boolean;
+  editModeTextos?: boolean;
   vista?: VistaCalendario;
-  onGuardarTexto: (clave: string, valor: string) => void;
+  onGuardarTexto?: (clave: string, valor: string) => void;
+  esMesActual?: boolean;
+  balanceNetoGeneral?: number;
+  metasDeudas?: MetaDeudaDTO[];
+  onAbrirMetas?: () => void;
+  onPagarMeta?: (meta: MetaDeudaDTO) => Promise<void>;
 }
 
 export default function KpiResumen({
@@ -43,11 +54,30 @@ export default function KpiResumen({
   mostrarTopEgreso,
   modoPrivacidad,
   textos,
-  editModeTextos,
-  onGuardarTexto,
+  esMesActual,
+  balanceNetoGeneral,
+  metasDeudas,
+  onAbrirMetas,
+  onPagarMeta,
 }: KpiResumenProps) {
-  const mostrarCuartoKpi = Boolean(mostrarTopEgreso && topEgresoKpi);
+  const [indiceMeta, setIndiceMeta] = useState(0);
+  const [pagadaRecienId, setPagadaRecienId] = useState<number | null>(null);
+  const [pagandoMeta, setPagandoMeta] = useState(false);
+
+  const usarKpiMetas = Boolean(esMesActual && !kpiModoGeneral);
+  const metasActivas = (metasDeudas ?? []).filter((m) => !m.pagada);
+  const metaActiva = metasActivas[indiceMeta % Math.max(1, metasActivas.length)] ?? null;
+  const progresoMeta = metaActiva
+    ? Math.min(metaActiva.monto_objetivo, Math.max(0, (balanceNetoGeneral ?? 0) + metaActiva.monto_abonado))
+    : 0;
+  const pctMeta =
+    metaActiva && metaActiva.monto_objetivo > 0
+      ? Math.min(100, Number(((progresoMeta / metaActiva.monto_objetivo) * 100).toFixed(1)))
+      : 0;
+
+  const mostrarCuartoKpi = usarKpiMetas || Boolean(mostrarTopEgreso && topEgresoKpi);
   const balanceColor = balanceNeto >= 0 ? "var(--neutral-color)" : "var(--expense-color)";
+  const maskClass = modoPrivacidad ? "privacy-dots" : "";
 
   const renderDeltaPct = (delta: number | null, invertirColores = false) => {
     if (delta === null) {
@@ -57,15 +87,11 @@ export default function KpiResumen({
         </span>
       );
     }
-
     const positivo = delta >= 0;
     const bueno = invertirColores ? delta <= 0 : delta >= 0;
-    const flecha = positivo ? "▲" : "▼";
-    const signo = positivo ? "+" : "";
-
     return (
       <span className={`kpi-delta tabular-nums ${bueno ? "amt-in" : "amt-out"}`}>
-        {flecha} {signo}
+        {positivo ? "▲ +" : "▼ "}
         {delta}% vs periodo anterior
       </span>
     );
@@ -76,15 +102,11 @@ export default function KpiResumen({
 
   return (
     <section className={`kpi-grid ${mostrarCuartoKpi ? "kpi-grid-4" : ""} ${claseGlow}`.trim()}>
+      {/* 1. INGRESOS */}
       <article className="kpi-card">
         <div className="kpi-card-top">
           <span className="kpi-title">
-            <EditableText
-              clave="kpiIngresosTitulo"
-              textos={textos}
-              editMode={editModeTextos}
-              onGuardarTexto={onGuardarTexto}
-            />
+            <EditableText clave="kpiIngresosTitulo" textos={textos} />
           </span>
           <span
             className="kpi-icon-badge"
@@ -102,7 +124,7 @@ export default function KpiResumen({
           </span>
         </div>
         <strong
-          className={`kpi-value income ${modoPrivacidad ? "privacy-dots" : ""}`}
+          className={`kpi-value income ${maskClass}`}
           title={!modoPrivacidad ? formatoMoneda(totalIngresos, moneda) : undefined}
         >
           {mostrarMontoMoneda(
@@ -115,25 +137,15 @@ export default function KpiResumen({
           <div>{renderDeltaPct(comparativaKpi.ingresos_pct_delta, false)}</div>
         )}
         <span className="kpi-meta">
-          {tituloPeriodo} ·{" "}
-          <EditableText
-            clave="kpiIngresosSub"
-            textos={textos}
-            editMode={editModeTextos}
-            onGuardarTexto={onGuardarTexto}
-          />
+          {tituloPeriodo} · <EditableText clave="kpiIngresosSub" textos={textos} />
         </span>
       </article>
 
+      {/* 2. EGRESOS */}
       <article className="kpi-card">
         <div className="kpi-card-top">
           <span className="kpi-title">
-            <EditableText
-              clave="kpiEgresosTitulo"
-              textos={textos}
-              editMode={editModeTextos}
-              onGuardarTexto={onGuardarTexto}
-            />
+            <EditableText clave="kpiEgresosTitulo" textos={textos} />
           </span>
           <span
             className="kpi-icon-badge"
@@ -151,7 +163,7 @@ export default function KpiResumen({
           </span>
         </div>
         <strong
-          className={`kpi-value expense ${modoPrivacidad ? "privacy-dots" : ""}`}
+          className={`kpi-value expense ${maskClass}`}
           title={!modoPrivacidad ? formatoMoneda(totalEgresos, moneda) : undefined}
         >
           {mostrarMontoMoneda(
@@ -164,34 +176,21 @@ export default function KpiResumen({
           <div>{renderDeltaPct(comparativaKpi.egresos_pct_delta, true)}</div>
         )}
         <span className="kpi-meta">
-          {tituloPeriodo} ·{" "}
-          <EditableText
-            clave="kpiEgresosSub"
-            textos={textos}
-            editMode={editModeTextos}
-            onGuardarTexto={onGuardarTexto}
-          />
+          {tituloPeriodo} · <EditableText clave="kpiEgresosSub" textos={textos} />
         </span>
       </article>
 
+      {/* 3. BALANCE NETO */}
       <article className="kpi-card">
         <div className="kpi-card-top">
           <span className="kpi-title">
-            <EditableText
-              clave="kpiBalanceTitulo"
-              textos={textos}
-              editMode={editModeTextos}
-              onGuardarTexto={onGuardarTexto}
-            />
+            <EditableText clave="kpiBalanceTitulo" textos={textos} />
           </span>
           <span
             className="kpi-icon-badge"
             style={{
-              color: balanceColor,
-              backgroundColor:
-                balanceNeto >= 0
-                  ? "var(--accent-soft)"
-                  : "var(--expense-soft)",
+              color: "var(--neutral-color)",
+              backgroundColor: "var(--accent-soft)",
               borderColor: "rgba(148, 163, 184, 0.25)",
             }}
             aria-hidden="true"
@@ -206,9 +205,7 @@ export default function KpiResumen({
           </span>
         </div>
         <strong
-          className={`kpi-value ${
-            balanceNeto >= 0 ? "balance-pos" : "balance-neg"
-          } ${modoPrivacidad ? "privacy-dots" : ""}`}
+          className={`kpi-value ${balanceNeto >= 0 ? "balance-pos" : "balance-neg"} ${maskClass}`}
           title={!modoPrivacidad ? formatoMoneda(balanceNeto, moneda) : undefined}
         >
           {mostrarMontoMoneda(
@@ -219,33 +216,111 @@ export default function KpiResumen({
         </strong>
         {mostrarComparativa && comparativaKpi && (
           <div>
-            <span
-              className={`kpi-delta tabular-nums ${
-                comparativaKpi.balance_diff >= 0 ? "amt-in" : "amt-out"
-              }`}
-            >
+            <span className={`kpi-delta tabular-nums ${comparativaKpi.balance_diff >= 0 ? "amt-in" : "amt-out"}`}>
               {comparativaKpi.balance_diff >= 0 ? "▲ +" : "▼ "}
-              {mostrarMontoMoneda(
-                formatoMoneda(comparativaKpi.balance_diff, moneda),
-                modoPrivacidad,
-                moneda
-              )}{" "}
-              vs periodo anterior
+              {mostrarMontoMoneda(formatoMoneda(comparativaKpi.balance_diff, moneda), modoPrivacidad, moneda)} vs periodo anterior
             </span>
           </div>
         )}
         <span className="kpi-meta">
-          {tituloPeriodo} ·{" "}
-          <EditableText
-            clave="kpiBalanceSub"
-            textos={textos}
-            editMode={editModeTextos}
-            onGuardarTexto={onGuardarTexto}
-          />
+          {tituloPeriodo} · <EditableText clave="kpiBalanceSub" textos={textos} />
         </span>
+
+        {usarKpiMetas && metaActiva && (
+          <div className="neto-guide-track" title={`${pctMeta}% de ${metaActiva.nombre}`}>
+            <div className="neto-guide-fill" style={{ width: `${pctMeta}%` }} />
+          </div>
+        )}
       </article>
 
-      {mostrarCuartoKpi && topEgresoKpi && (
+      {/* 4. METAS/DEUDAS (MES ACTUAL) O MAYOR EGRESO (OTROS PERIODOS) */}
+      {usarKpiMetas ? (() => {
+        const esPagada = Boolean(metaActiva && pagadaRecienId === metaActiva.id);
+        return (
+          <article className={`kpi-card kpi-meta-card ${esPagada ? "is-paid" : ""}`}>
+            {esPagada && (
+              <div className="kpi-achievement-pop">↑ Logro: Completada</div>
+            )}
+            <div className="kpi-card-top">
+              <span className="kpi-title" style={{ display: "inline-flex", alignItems: "center", gap: "7px" }}>
+                <span className="cat-color-dot" style={{ backgroundColor: esPagada ? "#00d88a" : "#a855f7" }} />
+                {metaActiva
+                  ? esPagada
+                    ? metaActiva.tipo === "deuda" ? "Deuda Pagada" : "Meta Completada"
+                    : metaActiva.tipo === "deuda" ? "Deuda Activa" : "Meta Activa"
+                  : "Metas / Deudas"}
+              </span>
+              <button type="button" onClick={onAbrirMetas} className="kpi-meta-badge-btn" title="Gestionar Metas y Deudas">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  {esPagada ? (
+                    <>
+                      <path d="M5 13l4 4L19 7" />
+                      <path d="M12 3v3" />
+                    </>
+                  ) : (
+                    <>
+                      <circle cx="12" cy="12" r="8" />
+                      <circle cx="12" cy="12" r="3" />
+                      <path d="M12 2v2M12 20v2M2 12h2M20 12h2" />
+                    </>
+                  )}
+                </svg>
+              </button>
+            </div>
+
+            {!metaActiva ? (
+              <>
+                <strong className="kpi-value" style={{ color: "#a855f7" }}>0%</strong>
+                <span className="kpi-meta">Pulsa 🎯 para crear tu primera meta</span>
+              </>
+            ) : pctMeta >= 100 || esPagada ? (
+              <>
+                <strong className="kpi-value kpi-top-cat-name" style={{ color: "var(--text-primary)", fontSize: "1.18rem" }}>
+                  {metaActiva.nombre}
+                </strong>
+                <div className={`tabular-nums ${maskClass}`} style={{ fontSize: "1.15rem", fontWeight: 700, color: esPagada ? "#00d88a" : "#a855f7" }}>
+                  {mostrarMontoMoneda(formatoMoneda(esPagada ? 0 : metaActiva.monto_objetivo, moneda), modoPrivacidad, moneda)}
+                </div>
+                <div className="kpi-meta-actions">
+                  <button
+                    type="button"
+                    disabled={pagandoMeta || esPagada}
+                    className="btn-meta-pay"
+                    onClick={async () => {
+                      if (!onPagarMeta) return;
+                      setPagandoMeta(true);
+                      setPagadaRecienId(metaActiva.id);
+                      await onPagarMeta(metaActiva);
+                      setPagandoMeta(false);
+                    }}
+                  >
+                    {esPagada ? "Pagada ✓" : metaActiva.tipo === "deuda" ? "Pagar deuda" : "Completar meta"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={metasActivas.length <= 1 || !esPagada}
+                    className="btn-meta-next"
+                    title="Siguiente meta/deuda"
+                    onClick={() => {
+                      setPagadaRecienId(null);
+                      setIndiceMeta((i) => i + 1);
+                    }}
+                  >
+                    →
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <strong className="kpi-value" style={{ color: "#a855f7" }}>{pctMeta}%</strong>
+                <span className={`kpi-meta tabular-nums ${maskClass}`}>
+                  {metaActiva.nombre} · {mostrarMontoMoneda(formatoMoneda(progresoMeta, moneda), modoPrivacidad, moneda)} de {mostrarMontoMoneda(formatoMoneda(metaActiva.monto_objetivo, moneda), modoPrivacidad, moneda)}
+                </span>
+              </>
+            )}
+          </article>
+        );
+      })() : mostrarCuartoKpi && topEgresoKpi ? (
         <article
           className="kpi-card kpi-top-egreso-card"
           style={
@@ -256,20 +331,9 @@ export default function KpiResumen({
           }
         >
           <div className="kpi-card-top">
-            <span
-              className="kpi-title"
-              style={{ display: "inline-flex", alignItems: "center", gap: "7px" }}
-            >
-              <span
-                className="cat-color-dot kpi-top-dot"
-                style={{ backgroundColor: "var(--kpi-cat-color)" }}
-              />
-              <EditableText
-                clave="kpiTopEgresoTitulo"
-                textos={textos}
-                editMode={editModeTextos}
-                onGuardarTexto={onGuardarTexto}
-              />
+            <span className="kpi-title" style={{ display: "inline-flex", alignItems: "center", gap: "7px" }}>
+              <span className="cat-color-dot kpi-top-dot" style={{ backgroundColor: "var(--kpi-cat-color)" }} />
+              <EditableText clave="kpiTopEgresoTitulo" textos={textos} />
             </span>
             <span className="kpi-icon-badge kpi-top-badge" aria-hidden="true">
               <svg width="14" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
@@ -277,13 +341,10 @@ export default function KpiResumen({
               </svg>
             </span>
           </div>
-          <strong className="kpi-value kpi-top-cat-name">
-            {topEgresoKpi.categoria}
-          </strong>
+          <strong className="kpi-value kpi-top-cat-name">{topEgresoKpi.categoria}</strong>
           <div
-            className={`tabular-nums kpi-top-amount ${
-              modoPrivacidad ? "privacy-dots" : ""
-            }`}
+            className={`tabular-nums kpi-top-amount ${maskClass}`}
+            style={{ color: "color-mix(in srgb, var(--kpi-cat-color, var(--range-end-color)) 76%, #000000)" }}
             title={!modoPrivacidad ? topEgresoKpi.monto_fmt : undefined}
           >
             {mostrarMontoMoneda(
@@ -293,11 +354,9 @@ export default function KpiResumen({
             )}{" "}
             ({topEgresoKpi.porcentaje}%)
           </div>
-          <span className="kpi-meta">
-            {topEgresoKpi.cantidad} movimiento(s) en el periodo
-          </span>
+          <span className="kpi-meta">{topEgresoKpi.cantidad} movimiento(s) en el periodo</span>
         </article>
-      )}
+      ) : null}
     </section>
   );
 }

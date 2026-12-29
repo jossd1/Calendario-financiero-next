@@ -7,6 +7,7 @@ import ModalEditarTx from "@/components/modales/ModalEditarTx";
 import ModalPapelera from "@/components/modales/ModalPapelera";
 import ModalPerfiles from "@/components/modales/ModalPerfiles";
 import ModalProgramados from "@/components/modales/ModalProgramados";
+import ModalMetasDeudas from "@/components/modales/ModalMetasDeudas";
 import type {
   AjustesAppConfig,
   DashboardEstadoDTO,
@@ -16,6 +17,7 @@ import type {
 interface DashboardModalesProps {
   estado: DashboardEstadoDTO;
   modalCategoriasAbierto: boolean;
+  modalMetasAbierto: boolean;
   modalPerfilesAbierto: boolean;
   modalPapeleraAbierto: boolean;
   modalProgramadosAbierto: boolean;
@@ -28,6 +30,7 @@ interface DashboardModalesProps {
   onCerrarPerfiles: (modoFinal: "perfiles" | "billeteras") => void;
   onCerrarPapelera: () => void;
   onCerrarProgramados: () => void;
+  onCerrarMetas: () => void;
   onCerrarAjustes: () => void;
   onCerrarBuscador: () => void;
   onCerrarEditarTx: () => void;
@@ -52,6 +55,8 @@ export default function DashboardModales({
   txEditando,
   editModeTextos,
   modoComboModal,
+  modalMetasAbierto,
+  onCerrarMetas,
   onCerrarCategorias,
   onCerrarPerfiles,
   onCerrarPapelera,
@@ -181,6 +186,17 @@ export default function DashboardModales({
           }
         }}
         onImportado={onRefrescar}
+        onNotificar={onNotificar}
+      />
+      
+      <ModalMetasDeudas
+        abierto={modalMetasAbierto}
+        items={estado.metas_deudas ?? []}
+        balanceNetoGeneral={estado.balance_neto_general ?? estado.balance_neto}
+        moneda={moneda}
+        modoPrivacidad={estado.ajustes.modoPrivacidad}
+        onCerrar={onCerrarMetas}
+        onActualizado={onRefrescar}
         onNotificar={onNotificar}
       />
     </>

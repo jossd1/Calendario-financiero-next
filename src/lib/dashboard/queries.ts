@@ -1,6 +1,6 @@
-import { and, between, desc, eq, gt } from "drizzle-orm";
+import { and, asc, between, desc, eq, gt } from "drizzle-orm";
 import { db } from "@/db";
-import { transacciones } from "@/db/schema";
+import { metasDeudas, transacciones } from "@/db/schema";
 import { obtenerAjustesApp } from "@/lib/ajustes";
 import {
   calcularTopEgresoKpi,
@@ -310,6 +310,24 @@ export async function compilarEstadoDashboard(
         })
       : null;
 
+  const filasMetas = await db
+    .select()
+    .from(metasDeudas)
+    .where(eq(metasDeudas.perfil_id, perfilActual.id))
+    .orderBy(asc(metasDeudas.orden), asc(metasDeudas.id));
+
+  const metasLista = filasMetas.map((m) => ({
+    id: m.id,
+    perfil_id: m.perfil_id,
+    tipo: (m.tipo === "deuda" ? "deuda" : "meta") as "meta" | "deuda",
+    nombre: m.nombre,
+    monto_objetivo: Number(m.monto_objetivo),
+    monto_abonado: Number(m.monto_abonado),
+    fecha_limite: m.fecha_limite ?? null,
+    pagada: Boolean(m.pagada),
+    orden: m.orden,
+  }));
+
   return {
     perfiles,
     perfil_actual: perfilActual,
@@ -330,6 +348,8 @@ export async function compilarEstadoDashboard(
     comparativa_kpi: comparativaKpi,
     top_egreso_kpi: topEgresoKpi,
     categorias: todas,
+    balance_neto_general: kpiGeneral?.balance_neto ?? balanceNeto,
+    metas_deudas: metasLista,
     categorias_egreso: egresos,
     categorias_ingreso: ingresos,
     semanas_calendario: semanasCalendario,

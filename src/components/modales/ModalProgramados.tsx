@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import ProgramadosCreateForm from "@/components/modales/ProgramadosCreateForm";
 import { formatoMoneda, mostrarMontoMoneda } from "@/lib/monedas";
 import type { CategoriaDTO, TransaccionDTO } from "@/types";
+import AppIcon from "@/components/AppIcon";
 
 interface ModalProgramadosProps {
   abierto: boolean;
@@ -57,9 +58,38 @@ export default function ModalProgramados({
     0
   );
 
+  const handleEliminar = async (txId: number) => {
+    try {
+      const res = await fetch(`/api/transacciones/${txId}`, { method: "DELETE" });
+      const data = await res.json();
+      if (data.ok) {
+        onNotificar("success", "Pago pendiente enviado a papelera.");
+        await onActualizado();
+      }
+    } catch {
+      onNotificar("error", "Error al eliminar.");
+    }
+  };
+
   const handleMarcarPagado = async (tx: TransaccionDTO) => {
     setConfirmandoId(tx.id);
     try {
+      // Si el monto es 0, es solo un recordatorio: se da por cumplido y se elimina sin crear movimiento financiero
+      if (tx.monto <= 0) {
+        const res = await fetch(`/api/transacciones/${tx.id}?permanente=1`, {
+          method: "DELETE",
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          onNotificar("error", data.error ?? "No se pudo completar el recordatorio.");
+          return;
+        }
+        onNotificar("success", "Recordatorio cumplido.");
+        await onActualizado();
+        return;
+      }
+
+      // Si tiene monto real, se confirma como pagado en el historial financiero
       const res = await fetch(`/api/transacciones/${tx.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -81,7 +111,7 @@ export default function ModalProgramados({
       onNotificar("success", "Movimiento confirmado como Pagado.");
       await onActualizado();
     } catch {
-      onNotificar("error", "Error de red al confirmar pago.");
+      onNotificar("error", "Error de red al procesar.");
     } finally {
       setConfirmandoId(null);
     }
@@ -148,81 +178,82 @@ export default function ModalProgramados({
             }}
           >
             {items.length > 0 ? (
-              items.map((tx) => (
+              items.map((tx) => {
+                const vencidoOHoy = tx.fecha_iso <= hoyIso;
+                return (
                 <div
                   key={tx.id}
                   style={{
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
-                    background: "rgba(255,255,255,0.03)",
-                    border: "1px solid var(--border-hairline)",
+                    background: vencidoOHoy ? "rgba(245, 158, 11, 0.08)" : "rgba(255,255,255,0.03)",
+                    border: vencidoOHoy ? "1px solid rgba(245, 158, 11, 0.42)" : "1px solid var(--border-hairline)",
                     padding: "9px 12px",
-                    borderRadius: "8px",
+                    borderRadius: "9px",
                     gap: "12px",
                     flexWrap: "wrap",
                   }}
                 >
                   <div>
-                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                      <strong>{tx.categoria}</strong>
-                      <span
-                        className="settings-badge proximo"
-                        style={{ textTransform: "capitalize" }}
-                      >
-                        {tx.estado}
-                      </span>
+                    <div style={{ display: "flex", alignItems: "center", gap: "7px" }}>
+                      {vencidoOHoy && <span className="hourglass-trampoline" style={{ fontSize: "0.85rem" }}>⏳</span>}
+                      <strong>{tx.descripcion || tx.categoria}</strong>
+                      {vencidoOHoy && (
+                        <span style={{ fontSize: "0.68rem", padding: "1px 6px", borderRadius: "6px", background: "rgba(245, 158, 11, 0.18)", color: "#fbbf24", fontWeight: 600 }}>
+                          {tx.fecha_iso < hoyIso ? "Vencido" : "Hoy"}
+                        </span>
+                      )}
                     </div>
-                    <div
-                      style={{
-                        fontSize: "0.75rem",
-                        color: "var(--text-secondary)",
-                        marginTop: "2px",
-                      }}
-                    >
-                      {tx.fecha_fmt}
-                      {tx.descripcion ? ` · ${tx.descripcion}` : ""}
+                    <div style={{ fontSize: "0.74rem", color: "var(--text-secondary)", marginTop: "2px" }}>
+                      {tx.fecha_fmt} · {tx.categoria}
                     </div>
                   </div>
 
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                    <span
-                      className={`tabular-nums ${
-                        tx.tipo === "ingreso" ? "amt-in" : "amt-out"
-                      } ${maskClass}`}
-                      style={{ fontWeight: 700, fontSize: "0.9rem" }}
-                    >
-                      {mostrarMontoMoneda(
-                        tx.monto_fmt,
-                        modoPrivacidad,
-                        moneda,
-                        tx.tipo === "ingreso" ? "+" : "-"
-                      )}
-                    </span>
+                  <div style={{ display: "flex", alignItems: "center", gap: "7px" }}>
+                    {tx.monto > 0 && (
+                      <span
+                        className={`tabular-nums ${tx.tipo === "ingreso" ? "amt-in" : "amt-out"} ${maskClass}`}
+                        style={{ fontWeight: 700, fontSize: "0.88rem" }}
+                      >
+                        {mostrarMontoMoneda(tx.monto_fmt, modoPrivacidad, moneda, tx.tipo === "ingreso" ? "+" : "-")}
+                      </span>
+                    )}
                     <button
                       type="button"
                       disabled={confirmandoId === tx.id}
                       onClick={() => void handleMarcarPagado(tx)}
                       className="btn btn-primary btn-sm"
-                      style={{ padding: "3px 9px", fontSize: "0.76rem" }}
+                      style={{ padding: "3px 9px", fontSize: "0.75rem" }}
                     >
-                      {confirmandoId === tx.id ? "..." : "✓ Pagado"}
+                      {confirmandoId === tx.id
+                        ? "..."
+                        : tx.monto > 0
+                        ? "✓ Pagado"
+                        : "✓ Listo"}
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        onCerrar();
-                        onEditarTx(tx);
-                      }}
+                      onClick={() => { onCerrar(); onEditarTx(tx); }}
                       className="btn btn-secondary btn-sm"
-                      style={{ padding: "3px 8px", fontSize: "0.76rem" }}
+                      style={{ padding: "3px 7px", fontSize: "0.75rem" }}
                       title="Editar"
                     >
                       ✏️
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleEliminar(tx.id)}
+                      className="btn btn-danger btn-sm"
+                      style={{ padding: "3px 7px", fontSize: "0.75rem" }}
+                      title="Enviar a papelera"
+                    >
+                      <AppIcon name="papelera" size={13} />
+                    </button>
                   </div>
                 </div>
-              ))
+                );
+              })
             ) : (
               <div className="empty-state" style={{ padding: "20px" }}>
                 No tienes pagos pendientes o programados.

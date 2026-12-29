@@ -10,9 +10,9 @@ interface VistaDiaProps {
   moneda: string;
   colorPorCategoria: Map<string, string>;
   modoPrivacidad: boolean;
-  onMarcarPagado?: (tx: TransaccionDTO) => Promise<void>;
   onEditarTx: (tx: TransaccionDTO) => void;
   onEliminarTx: (txId: number) => Promise<void>;
+  onMarcarPagado?: (tx: TransaccionDTO) => Promise<void>;
 }
 
 export default function VistaDia({
@@ -20,9 +20,9 @@ export default function VistaDia({
   moneda,
   colorPorCategoria,
   modoPrivacidad,
-  onMarcarPagado,
   onEditarTx,
   onEliminarTx,
+  onMarcarPagado,
 }: VistaDiaProps) {
   const [busquedaDia, setBusquedaDia] = useState("");
   const [armadoTxId, setArmadoTxId] = useState<number | null>(null);
@@ -87,12 +87,11 @@ export default function VistaDia({
         <table className="tx-table">
           <thead>
             <tr>
-              <th style={{ width: "34px" }}></th>
+              <th style={{ width: "34px" }}>#</th>
               <th>Hora</th>
-              <th>Tipo</th>
+              <th>Monto ({simbolo})</th>
               <th>Categoría</th>
               <th>Descripción</th>
-              <th className="num">Monto ({simbolo})</th>
               <th className="num">Acciones</th>
             </tr>
           </thead>
@@ -101,113 +100,80 @@ export default function VistaDia({
               filtradas.map((tx, idx) => {
                 const esPendiente = tx.estado !== "pagado";
                 return (
-                <tr key={tx.id} className={esPendiente ? "is-pending-row" : undefined}>
-                  <td
-                    className="tabular-nums"
-                    style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}
-                  >
-                    {idx + 1}
-                  </td>
-                  <td
-                    className="tabular-nums"
-                    style={{ fontSize: "0.8rem", color: "var(--text-secondary)" }}
-                  >
-                    {tx.hora_fmt || "—"}
-                  </td>
-                  <td>
-                    <span
-                      className={tx.tipo === "ingreso" ? "amt-in" : "amt-out"}
+                  <tr key={tx.id} className={esPendiente ? "is-pending-row" : undefined}>
+                    <td className="tabular-nums" style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>
+                      {idx + 1}
+                    </td>
+                    <td className="tabular-nums" style={{ fontSize: "0.8rem", color: "var(--text-secondary)" }}>
+                      {tx.hora_fmt || "—"}
+                    </td>
+                    <td
+                      className={`tabular-nums ${tx.tipo === "ingreso" ? "amt-in" : "amt-out"} ${
+                        modoPrivacidad ? "privacy-dots" : ""
+                      }`}
                       style={{ fontWeight: 600 }}
                     >
-                      {tx.tipo === "ingreso" ? "Ingreso" : "Egreso"}
-                    </span>
-                  </td>
-                  <td>
-                    <span
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "7px",
-                      }}
-                    >
-                      <span
-                        className="cat-color-dot"
-                        style={{
-                          backgroundColor:
-                            colorPorCategoria.get(tx.categoria) ?? "#3b82f6",
-                        }}
-                      />
-                      {esPendiente && (
-                        <span className="pending-hourglass" title={`Estado: ${tx.estado}`}>
-                          ⏳
-                        </span>
+                      {mostrarMontoMoneda(
+                        tx.monto_fmt,
+                        modoPrivacidad,
+                        moneda,
+                        tx.tipo === "ingreso" ? "+" : "-"
                       )}
-                      {tx.categoria}
-                    </span>
-                  </td>
-                  <td style={{ color: "var(--text-secondary)" }}>
-                    {tx.descripcion || "—"}
-                  </td>
-                  <td
-                    className={`num tabular-nums ${
-                      tx.tipo === "ingreso" ? "amt-in" : "amt-out"
-                    } ${modoPrivacidad ? "privacy-dots" : ""}`}
-                    style={{ fontWeight: 600 }}
-                  >
-                    {mostrarMontoMoneda(
-                      tx.monto_fmt,
-                      modoPrivacidad,
-                      moneda,
-                      tx.tipo === "ingreso" ? "+" : "-"
-                    )}
-                  </td>
-                  <td className="num">
-                    <div className="row-actions">
-                      {esPendiente && onMarcarPagado && (
+                    </td>
+                    <td>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "7px" }}>
+                        <span
+                          className="cat-color-dot"
+                          style={{ backgroundColor: colorPorCategoria.get(tx.categoria) ?? "#3b82f6" }}
+                        />
+                        {esPendiente && (
+                          <span className="pending-hourglass" title={`Estado: ${tx.estado}`}>⏳</span>
+                        )}
+                        {tx.categoria}
+                      </span>
+                    </td>
+                    <td style={{ color: "var(--text-secondary)" }}>
+                      {tx.descripcion || "—"}
+                    </td>
+                    <td className="num">
+                      <div className="row-actions">
+                        {esPendiente && onMarcarPagado && (
+                          <button
+                            type="button"
+                            onClick={() => void onMarcarPagado(tx)}
+                            className="btn-quick-paid"
+                            title="Marcar como pagado"
+                          >
+                            ✓ Pagado
+                          </button>
+                        )}
                         <button
                           type="button"
-                          onClick={() => void onMarcarPagado(tx)}
-                          className="btn-quick-paid"
-                          title="Marcar como pagado"
+                          onClick={() => onEditarTx(tx)}
+                          className="btn btn-secondary btn-sm"
+                          style={{ padding: "2px 6px", fontSize: "0.75rem" }}
+                          title="Editar"
                         >
-                          ✓ Pagado
+                          ✏️
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => onEditarTx(tx)}
-                        className="btn btn-secondary btn-sm"
-                        style={{ padding: "2px 6px", fontSize: "0.75rem" }}
-                        title="Editar"
-                      >
-                        ✏️
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleDobleClickEliminar(tx.id)}
-                        className={`btn btn-danger btn-sm ${
-                          armadoTxId === tx.id ? "btn-danger-armed" : ""
-                        }`}
-                        style={{ padding: "2px 6px", fontSize: "0.75rem" }}
-                        title="Eliminar"
-                      >
-                        {armadoTxId === tx.id ? (
-                          "⚠️ ¿Seguro?"
-                        ) : (
-                          <AppIcon name="papelera" size={14} />
-                        )}
-                      </button>
-                    </div>
-                  </td>
-                </tr>
+                        <button
+                          type="button"
+                          onClick={() => void handleDobleClickEliminar(tx.id)}
+                          className={`btn btn-danger btn-sm ${armadoTxId === tx.id ? "btn-danger-armed" : ""}`}
+                          style={{ padding: "2px 6px", fontSize: "0.75rem" }}
+                          title="Eliminar"
+                        >
+                          {armadoTxId === tx.id ? "⚠️ ¿Seguro?" : <AppIcon name="papelera" size={14} />}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
                 );
               })
             ) : (
               <tr>
-                <td colSpan={7}>
-                  <div className="empty-state">
-                    No hay movimientos registrados en este día.
-                  </div>
+                <td colSpan={6}>
+                  <div className="empty-state">No hay movimientos registrados en este día.</div>
                 </td>
               </tr>
             )}

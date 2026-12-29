@@ -31,19 +31,47 @@ export default function CategoriaCreateForm({
         borderTop: "1px solid var(--border-hairline)", paddingTop: "10px", flexWrap: "wrap",
       }}
     >
-      <input
-        type="color"
-        aria-label="Color de nueva categoría"
-        value={color}
-        onChange={(e) => onCambiarColor(e.target.value)}
+      <div
         style={{
-          width: "34px", height: "32px", padding: "2px", background: "var(--bg-canvas)",
-          border: "1px solid var(--border-hairline)", borderRadius: "6px", cursor: "pointer",
+          display: "inline-flex",
+          alignItems: "stretch",
+          borderRadius: "8px",
+          border: "1px solid var(--border-hairline)",
+          background: "var(--bg-canvas)",
+          overflow: "hidden",
+          flexShrink: 0,
         }}
-      />
-      <button type="button" className="btn btn-secondary btn-sm" onClick={onColorAleatorio} title="Color aleatorio" style={{ padding: "5px 7px" }}>
-        🎲
-      </button>
+      >
+        <input
+          type="color"
+          aria-label="Color de nueva categoría"
+          value={color}
+          onChange={(e) => onCambiarColor(e.target.value)}
+          style={{
+            width: "32px",
+            height: "32px",
+            padding: "2px",
+            background: "transparent",
+            border: "none",
+            borderRight: "1px solid var(--border-hairline)",
+            cursor: "pointer",
+          }}
+        />
+        <button
+          type="button"
+          onClick={onColorAleatorio}
+          title="Color aleatorio"
+          style={{
+            background: "transparent",
+            border: "none",
+            padding: "0 8px",
+            cursor: "pointer",
+            fontSize: "0.88rem",
+          }}
+        >
+          🎲
+        </button>
+      </div>
       <CustomSelect
         ariaLabel="Tipo de categoría"
         className="compact"

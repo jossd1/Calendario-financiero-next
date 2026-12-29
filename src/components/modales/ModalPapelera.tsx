@@ -132,7 +132,7 @@ export default function ModalPapelera({
       <div className="modal-backdrop-blur" onClick={onCerrar} />
       <div
         className="modal-flotante"
-        style={{ maxWidth: "560px" }}
+        style={{ width: "92%", maxWidth: "560px" }}
         role="dialog"
         aria-modal="true"
       >

@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import CustomSelect, { type CustomSelectOption } from "@/components/CustomSelect";
-import { obtenerMonedaInfo } from "@/lib/monedas";
-import type { CategoriaDTO, TipoMovimiento } from "@/types";
+import { useEffect, useMemo, useState } from "react";
+import { analizarEntradaMonto } from "@/lib/atajos";
+import type { CategoriaDTO } from "@/types";
 
 interface ProgramadosCreateFormProps {
   moneda: string;
@@ -16,7 +15,6 @@ interface ProgramadosCreateFormProps {
 }
 
 export default function ProgramadosCreateForm({
-  moneda,
   categoriasEgreso,
   categoriasIngreso,
   hoyIso,
@@ -24,53 +22,56 @@ export default function ProgramadosCreateForm({
   onCreado,
   onNotificar,
 }: ProgramadosCreateFormProps) {
-  const todasCats = [...categoriasEgreso, ...categoriasIngreso];
-  const [monto, setMonto] = useState("");
-  const [categoria, setCategoria] = useState(
-    categoriasEgreso[0]?.nombre ?? categoriasIngreso[0]?.nombre ?? ""
+  const todasCats = useMemo(
+    () => [...categoriasEgreso, ...categoriasIngreso],
+    [categoriasEgreso, categoriasIngreso]
   );
-  const [fecha, setFecha] = useState(hoyIso);
-  const [descripcion, setDescripcion] = useState("");
-  const [estadoNuevo, setEstadoNuevo] = useState<"pendiente" | "programado">(
-    "pendiente"
-  );
-  const [guardando, setGuardando] = useState(false);
+  const catDefecto = categoriasEgreso[0] ?? categoriasIngreso[0] ?? null;
 
-  const { simbolo } = obtenerMonedaInfo(moneda);
+  const [entrada, setEntrada] = useState("");
+  const [fecha, setFecha] = useState(hoyIso);
+  const [guardando, setGuardando] = useState(false);
 
   useEffect(() => {
     setFecha(hoyIso);
   }, [hoyIso]);
 
-  useEffect(() => {
-    if (todasCats.length > 0 && !todasCats.some((c) => c.nombre === categoria)) {
-      setCategoria(todasCats[0].nombre);
+  const analisis = useMemo(() => {
+    const texto = entrada.trim();
+    if (!texto) return null;
+    const res = analizarEntradaMonto(texto, todasCats);
+    if (res && res.monto) {
+      return {
+        monto: Number(res.monto),
+        cat: res.cat,
+        descripcion: res.descripcionExtra,
+      };
     }
-  }, [todasCats, categoria]);
+    const partes = texto.split(/\s+/);
+    const primerToken = partes[0].toLowerCase();
+    const catSolo =
+      todasCats.find((c) => Boolean(c.atajo) && c.atajo.trim().toLowerCase() === primerToken) ?? null;
 
-  const opcionesCat: CustomSelectOption[] = [
-    ...categoriasEgreso.map((c) => ({
-      value: c.nombre,
-      label: c.nombre,
-      color: c.color || "#ef4444",
-      grupo: "Egresos",
-    })),
-    ...categoriasIngreso.map((c) => ({
-      value: c.nombre,
-      label: c.nombre,
-      color: c.color || "#10b981",
-      grupo: "Ingresos",
-    })),
-  ];
+    if (catSolo) {
+      return {
+        monto: 0,
+        cat: catSolo,
+        descripcion: partes.slice(1).join(" "),
+      };
+    }
+    return {
+      monto: 0,
+      cat: null,
+      descripcion: texto,
+    };
+  }, [entrada, todasCats]);
+
+  const catActiva = analisis?.cat ?? catDefecto;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const montoNum = Number(monto.replace(",", "."));
-    const catElegida = todasCats.find((c) => c.nombre === categoria);
-    const tipoFinal: TipoMovimiento = catElegida?.tipo ?? "egreso";
-
-    if (!Number.isFinite(montoNum) || montoNum <= 0 || !categoria || !fecha) {
-      onNotificar("error", "Completa monto, categoría y fecha válidos.");
+    if (!entrada.trim() || !analisis || !catActiva || !fecha) {
+      onNotificar("error", "Escribe un recordatorio o monto (ej. 12al cena o destornillador).");
       return;
     }
 
@@ -80,12 +81,12 @@ export default function ProgramadosCreateForm({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          tipo: tipoFinal,
-          monto: montoNum.toFixed(2),
-          categoria,
-          descripcion,
+          tipo: catActiva.tipo,
+          monto: analisis.monto.toFixed(2),
+          categoria: catActiva.nombre,
+          descripcion: analisis.descripcion,
           fecha,
-          estado: estadoNuevo,
+          estado: "programado",
         }),
       });
       const data = await res.json();
@@ -93,15 +94,11 @@ export default function ProgramadosCreateForm({
         onNotificar("error", data.error ?? "No se pudo guardar.");
         return;
       }
-      setMonto("");
-      setDescripcion("");
-      onNotificar(
-        "success",
-        `${estadoNuevo === "programado" ? "Programado" : "Pendiente"} registrado.`
-      );
+      setEntrada("");
+      onNotificar("success", "Pago pendiente guardado.");
       await onCreado();
     } catch {
-      onNotificar("error", "Error de red al guardar pendiente/programado.");
+      onNotificar("error", "Error de red al guardar pago pendiente.");
     } finally {
       setGuardando(false);
     }
@@ -111,82 +108,48 @@ export default function ProgramadosCreateForm({
     <form
       onSubmit={handleSubmit}
       style={{
-        background: "rgba(255,255,255,0.02)",
-        border: "1px solid var(--border-hairline)",
-        borderRadius: "10px",
-        padding: "12px",
-        marginBottom: "14px",
         display: "flex",
-        flexDirection: "column",
         gap: "8px",
+        alignItems: "center",
+        flexWrap: "wrap",
+        marginBottom: "14px",
       }}
     >
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
-          gap: "8px",
-        }}
-      >
-        <CustomSelect
-          ariaLabel="Categoría"
-          value={categoria}
-          options={opcionesCat}
-          onChange={setCategoria}
+      <div className="reg-input-wrap" style={{ flex: 1, minWidth: "210px" }}>
+        <span
+          className="cat-color-dot"
+          style={{
+            marginLeft: "11px",
+            backgroundColor: catActiva?.color ?? "#64748b",
+          }}
+          title={catActiva ? `Categoría: ${catActiva.nombre}` : "Categoría"}
         />
-
         <input
           type="text"
-          inputMode="decimal"
-          placeholder={`Monto ${simbolo}`}
-          value={monto}
-          onChange={(e) => setMonto(e.target.value)}
-          className="input-control tabular-nums"
+          autoComplete="off"
+          placeholder="12al comentario o recordatorio..."
+          value={entrada}
+          onChange={(e) => setEntrada(e.target.value)}
+          className="input-control"
           style={{ padding: "7px 10px", fontSize: "0.84rem" }}
           required
         />
-
-        <CustomSelect
-          ariaLabel="Estado"
-          value={estadoNuevo}
-          options={[
-            { value: "pendiente", label: "Pendiente" },
-            { value: "programado", label: "Programado" },
-          ]}
-          onChange={(val) =>
-            setEstadoNuevo(val as "pendiente" | "programado")
-          }
-        />
       </div>
 
-      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-        <input
-          type="date"
-          min={limitarAnios ? "2000-01-01" : undefined}
-          max={limitarAnios ? "3000-12-31" : undefined}
-          value={fecha}
-          onChange={(e) => setFecha(e.target.value)}
-          className="input-control tabular-nums"
-          style={{ width: "155px", padding: "6px 8px", fontSize: "0.82rem" }}
-          required
-        />
-        <input
-          type="text"
-          maxLength={240}
-          placeholder="Descripción (ej. Recibo de luz)..."
-          value={descripcion}
-          onChange={(e) => setDescripcion(e.target.value)}
-          className="input-control"
-          style={{ flex: 1, minWidth: "160px", padding: "6px 8px", fontSize: "0.82rem" }}
-        />
-        <button
-          type="submit"
-          disabled={guardando}
-          className="btn btn-primary btn-sm"
-        >
-          {guardando ? "..." : "+ Agregar"}
-        </button>
-      </div>
+      <input
+        type="date"
+        min={limitarAnios ? "2000-01-01" : undefined}
+        max={limitarAnios ? "3000-12-31" : undefined}
+        value={fecha}
+        onChange={(e) => setFecha(e.target.value)}
+        className="input-control tabular-nums"
+        style={{ width: "145px", padding: "7px 8px", fontSize: "0.82rem" }}
+        required
+      />
+
+      <button type="submit" disabled={guardando} className="btn btn-primary btn-sm">
+        {guardando ? "..." : "+ Agregar"}
+      </button>
     </form>
   );
 }
